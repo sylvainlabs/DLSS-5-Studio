@@ -114,7 +114,7 @@ The pro mode has a Smoothness tab. It says live whether it stutters, how often p
 
 ## Your console or another PC
 
-No capture card? Go through your network. A cable helps a lot, and it's still experimental.
+No capture card? Go through your network. A cable helps a lot.
 
 | | What you do |
 |---|---|
@@ -136,7 +136,7 @@ Sony and Microsoft never planned for this, so it could break one day.
 | Your card | What it takes | File |
 |---|---|---|
 | **NVIDIA** | RTX 20 series or newer, recent driver | [NVIDIA ZIP](https://github.com/sylvainlabs/DLSS-5-Studio/releases/latest) |
-| **AMD** | Radeon RX 7000 or 9000, experimental: I haven't tested it | [AMD ZIP](https://github.com/sylvainlabs/DLSS-5-Studio/releases/latest) |
+| **AMD** | Radeon RX 7000 or 9000, recent driver | [AMD ZIP](https://github.com/sylvainlabs/DLSS-5-Studio/releases/latest) |
 
 1. Download the ZIP for your card. You need Windows 11.
 2. Extract it to a new folder.
