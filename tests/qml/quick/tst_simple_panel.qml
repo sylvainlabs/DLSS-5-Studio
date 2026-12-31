@@ -41,6 +41,14 @@ Item {
             l = studio.nrLayers.find(x => x.enabled && !x.residualStack)
             compare(l.sizePercent, 80); compare(l.performance, 0)
         }
+        function test_quality_slider_shows_the_size_really_computed() {
+            const step = (policy, w, h) => panel.nearest(panel.sizes, panel.sizeShare({ manualSize: false, sizePolicy: policy }, w, h), s => s.size)
+            compare(step(0, 3840, 2160), 0); compare(step(0, 5120, 2160), 0) // 1080p on 4K: the lowest step
+            compare(step(0, 2560, 1440), 2); compare(step(5, 3840, 2160), 1)
+            compare(step(0, 1920, 1080), 4); compare(step(0, 1280, 720), 4); compare(step(1, 3840, 2160), 4) // whole picture
+            panel.setQuality(4); compare(panel.quality, 4)
+            panel.setQuality(0); compare(panel.quality, 0)
+        }
         function test_sliders_are_together_and_switches_together() {
             studio.ecoState = "choice"; wait(50)
             const y = ["simple-style-row", "simple-strength", "simple-quality", "simple-motion", "simple-eco-row", "simple-daynight"]

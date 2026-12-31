@@ -25,7 +25,18 @@ ColumnLayout {
         return at
     }
     readonly property int strength: firstNr ? nearest(strengths, firstNr.total !== undefined ? firstNr.total : 1, s => s.set.total) : 0
-    readonly property int quality: firstNr && firstNr.manualSize ? nearest(sizes, firstNr.sizePercent, s => s.size) : sizes.length - 1
+    // A fixed size (1080p, 1440p…) as a share of the picture, so the slider shows what is really
+    // computed: 1080p on a 4K picture is the lowest step, not the highest. Before a source is
+    // open the picture is taken to be as large as the screen.
+    function sizeShare(l, w, h) {
+        if (l.manualSize) return l.sizePercent
+        const limit = [1080, 0, 480, 720, 900, 1440, 1080][l.sizePolicy] || 0 // NrSizePolicy; 0: native
+        return limit > 0 && w > 0 && h > 0 ? 100 * Math.min(1, limit * 16 / 9 / w, limit / h) : 100
+    }
+    readonly property bool sourceKnown: studio.sourceWidth > 0 && studio.sourceHeight > 0
+    readonly property real share: firstNr ? sizeShare(firstNr, sourceKnown ? studio.sourceWidth : Screen.width * Screen.devicePixelRatio,
+                                                      sourceKnown ? studio.sourceHeight : Screen.height * Screen.devicePixelRatio) : 100
+    readonly property int quality: nearest(sizes, share, s => s.size)
     readonly property int motion: studio.fgEnabled ? Math.max(2, Math.min(4, Number(studio.fgMultiplier) || 2)) : 1
     function nrLayer() {
         if (!firstNr) studio.addEffect("nr")

@@ -90,7 +90,7 @@ QtObject {
         return true
     }
     function setNrLayerParameter(index, key, value) {
-        nrLayers = nrLayers.map(l => l.index === index ? Object.assign({}, l, {[key]: value}) : l)
+        nrLayers = nrLayers.map(l => l.index === index ? Object.assign({}, l, {[key]: value}, key === "sizePercent" ? {manualSize: true} : {}) : l)
         return true
     }
     property var labEdit: ({})
