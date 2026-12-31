@@ -60,8 +60,10 @@ ColumnLayout {
     }
     function setQuality(i) {
         if (!nrLayer()) return
-        for (const l of studio.nrLayers.filter(x => x.enabled && !x.residualStack)) {
-            studio.setNrLayerParameter(l.index, "sizePercent", sizes[i].size)
+        const layers = studio.nrLayers.filter(x => x.enabled && !x.residualStack)
+        for (let n = 0; n < layers.length; ++n) {
+            const l = layers[n]
+            studio.setNrLayerParameter(l.index, "sizePercent", Search.layerSize(n, sizes[i].size))
             studio.setNrLayerParameter(l.index, "performance", sizes[i].size < 80 ? 1 : 0)
         }
     }

@@ -53721,21 +53721,6 @@
    "pl": "Nie odebrano danych wideo. Zwykle zapora sieciowa lub przekierowanie portów nie zezwala na UDP 47998–48010."
   },
   {
-   "zh": "没有方案能稳定达到 %1 fps，下面是最接近的结果。",
-   "src": "qml/AutoTunePanel.qml",
-   "zh-TW": "沒有方案能穩定達到 %1 fps，下面是最接近的結果。",
-   "en": "No mode holds %1 fps steadily; the closest results are below.",
-   "ja": "%1 fps を安定して保てるモードはありませんでした。近い結果を表示します。",
-   "ko": "%1 fps를 안정적으로 유지하는 모드가 없습니다. 가장 가까운 결과입니다.",
-   "es": "Ningún modo mantiene %1 fps de forma estable; estos son los más cercanos.",
-   "fr": "Aucun mode ne tient %1 fps de façon stable, voici les plus proches.",
-   "de": "Kein Modus hält %1 fps stabil; unten stehen die besten Ergebnisse.",
-   "pt-BR": "Nenhum modo mantém %1 fps com estabilidade; veja os mais próximos.",
-   "ru": "Ни один режим не держит %1 fps стабильно, ниже ближайшие результаты.",
-   "tr": "Hiçbir mod %1 fps değerini sabit tutamadı; en yakın sonuçlar aşağıda.",
-   "pl": "Żaden tryb nie utrzymuje stabilnie %1 fps; poniżej najbliższe wyniki."
-  },
-  {
    "zh": "没有检测到足够的镜头转动。确认手柄已连接、角色能转动视角，也可以手动测死区。",
    "src": "src/ui/StreamInputCapture.cpp",
    "zh-TW": "沒有偵測到足夠的鏡頭轉動。確認手把已連線、角色能轉動視角，也可以手動測死區。",
@@ -53809,6 +53794,21 @@
    "ru": "Данные не получены",
    "tr": "Ölçülen veri yok",
    "pl": "Nie zmierzono danych"
+  },
+  {
+   "zh": "没有设置能稳定运行，所以不给推荐。最接近的达到 %1 fps（目标 %2）。请降低目标帧率或限制游戏帧率，然后重新测试。",
+   "src": "qml/AutoTunePanel.qml",
+   "zh-TW": "沒有設定能穩定執行，所以不給推薦。最接近的達到 %1 fps（目標 %2）。請降低目標幀率或限制遊戲幀率，然後重新測試。",
+   "en": "No setup runs steadily, so none is recommended. The closest reached %1 fps (target %2). Lower the target or limit the game's frame rate, then test again.",
+   "ja": "安定して動く設定がないため、おすすめはありません。最も近い結果は %1 fps（目標 %2）でした。目標を下げるかゲームの FPS を制限して、もう一度テストしてください。",
+   "ko": "안정적으로 동작하는 설정이 없어 추천하지 않습니다. 가장 가까운 결과는 %1 fps(목표 %2)입니다. 목표를 낮추거나 게임 FPS를 제한한 뒤 다시 테스트하세요.",
+   "es": "Ningún ajuste funciona de forma estable, así que no se recomienda ninguno. El más cercano llegó a %1 fps (objetivo %2). Baja el objetivo o limita los fps del juego y repite la prueba.",
+   "fr": "Aucun réglage ne tourne de façon stable, donc aucun n’est recommandé. Le plus proche atteint %1 fps (cible %2). Baisse la cible ou limite les FPS du jeu, puis relance le test.",
+   "de": "Keine Einstellung läuft stabil, daher gibt es keine Empfehlung. Am nächsten kam %1 fps (Ziel %2). Senke das Ziel oder begrenze die FPS des Spiels und teste erneut.",
+   "pt-BR": "Nenhum ajuste roda de forma estável, então nenhum é recomendado. O mais próximo chegou a %1 fps (meta %2). Reduza a meta ou limite os fps do jogo e teste de novo.",
+   "ru": "Ни одна настройка не работает стабильно, поэтому рекомендаций нет. Ближайшая дала %1 fps (цель %2). Снизьте цель или ограничьте FPS игры и повторите тест.",
+   "tr": "Hiçbir ayar sabit çalışmıyor, bu yüzden öneri yok. En yakını %1 fps değerine ulaştı (hedef %2). Hedefi düşür veya oyunun FPS değerini sınırla, sonra yeniden test et.",
+   "pl": "Żadne ustawienie nie działa stabilnie, więc nic nie jest polecane. Najbliższe osiągnęło %1 fps (cel %2). Obniż cel lub ogranicz FPS gry i powtórz test."
   },
   {
    "zh": "没有读到字幕数据（请检查封装或压缩支持）",
@@ -70429,21 +70429,6 @@
    "ru": "Масштаб сверхширокого режима",
    "tr": "Ultra geniş yakınlaştırma",
    "pl": "Powiększenie ultraszerokie"
-  },
-  {
-   "zh": "超载（不推荐）",
-   "src": "qml/AutoTunePanel.qml",
-   "zh-TW": "超載（不推薦）",
-   "en": "Overloaded (not recommended)",
-   "ja": "過負荷（非推奨）",
-   "ko": "과부하 (권장 안 함)",
-   "es": "Sobrecarga (no recomendado)",
-   "fr": "Surchargé (déconseillé)",
-   "de": "Überlastet (nicht empfohlen)",
-   "pt-BR": "Sobrecarga (não recomendado)",
-   "ru": "Перегрузка (не рекомендуется)",
-   "tr": "Aşırı yüklü (önerilmez)",
-   "pl": "Przeciążone (niezalecane)"
   },
   {
    "zh": "超过上限的亮度需要压缩；是否触及硬上限以抽样读数为准",

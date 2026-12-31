@@ -129,12 +129,12 @@ Item {
                          { index: 2, enabled: true, residualStack: false, runtime: 2 }, { index: 3, enabled: true, residualStack: true, runtime: 2 }]
             for (const c of [{ runtime: 3, layers: 1, residual: false }, { runtime: 3, layers: 2, residual: false }, { runtime: 3, layers: 2, residual: true }]) {
                 studio.nrLayers = own.map(l => Object.assign({}, l))
-                tune.applyCombo(Object.assign({ set: { total: 1, structure: 0.9 } }, c))
+                tune.applyCombo(Object.assign({ set: { total: 1, structure: 0.9, sizePercent: 100 } }, c))
                 const real = studio.nrLayers.filter(l => !l.residualStack)
                 compare(real.length, c.layers); compare(studio.nrLayers.length, c.layers + (c.residual ? 1 : 0))
                 compare(real[0].runtime, 3); compare(real[0].total, 1)
                 for (const l of real) { compare(l.structure, 0.9); compare(l.intensity, 0.8) }
-                if (real.length > 1) compare(real[1].total, 0.7)
+                if (real.length > 1) { compare(real[1].total, 0.7); compare(real[0].sizePercent, 100); compare(real[1].sizePercent, 67) }
                 verify(studio.nrEnabled)
             }
             studio.nrLayers = before
@@ -192,15 +192,34 @@ Item {
             compare(tune.guideCandidates().map(c => c.wish || c.kind).slice(0, 2).join(), "reference,natural")
             compare(tune.guideKinds.join(), "natural,photo")
             tune.wishes = {}
-            compare(tune.guideCandidates().map(c => c.kind).join(), "reference,natural,pushed,photo")
+            const looks = tune.guideCandidates()
+            compare(looks.map(c => c.kind).slice(0, 4).join(), "reference,natural,pushed,photo")
+            verify(looks.length > 5); verify(looks.slice(4).every(c => c.wish === "more" && !(c.amount >= 1)))
+            compare(new Set(looks.map(c => c.name)).size, looks.length)
             tune.wishes = { bold: true }
-            verify(tune.guideCandidates().slice(1).every(c => c.kind === "level" && c.amount > 0.5))
+            verify(tune.guideCandidates().slice(1).filter(c => c.wish !== "more").every(c => c.kind === "level" && c.amount > 0.5))
             tune.wishes = before
         }
         function test_guide_keeps_one_look_per_wish_first() {
             const r = (name, wish, pass) => ({ name: name, wish: wish, kind: "photo", pass: pass })
             const list = tune.pickGuideLooks([{ kind: "reference", pass: true }, r("a", "bold", true), r("b", "bold", true), r("c", "faces", false), r("d", "scene", true)])
             compare(list.map(x => x.name).join(), "a,d,b")
+        }
+        function test_guide_offers_more_looks_without_the_worst() {
+            const r = (name, wish, score) => ({ name: name, wish: wish, kind: "photo", pass: true, score: score })
+            const all = [r("asked", "bold", -20), r("good", "more", 30), r("best", "more", 40), r("far", "more", 5), r("worse", "more", -3)]
+            compare(tune.pickGuideLooks(all).map(x => x.name).join(), "asked,best,good")
+            const many = []; for (let i = 0; i < 12; ++i) many.push(r("m" + i, "more", 40 - i))
+            compare(tune.pickGuideLooks(many).length, 8)
+        }
+        function test_only_setups_that_hold_are_listed() {
+            const r = (name, pass, fps) => ({ name: name, wish: "photo", kind: "guide", pass: pass, fps: fps, target: 120, gpu: 80, score: 1, badges: [], shot: null })
+            tune.finishGuide([r("a", false, 70), r("b", true, 119), r("c", false, 90)])
+            compare(tune.results.map(x => x.name).join(), "b"); verify(tune.results[0].badges.indexOf(qsTr("推荐")) >= 0)
+            tune.finishGuide([r("a", false, 70), r("c", false, 90)])
+            compare(tune.results.length, 0); verify(tune.runNote.indexOf("90") >= 0)
+            verify(!tune.targetLogic.holds({ fps: 120, low1: 110, gpu: 93 }, 120)); verify(tune.targetLogic.holds({ fps: 120, low1: 110, gpu: 90 }, 120))
+            tune.results = []; tune.phase = "setup"; tune.runNote = ""
         }
         function test_unusable_answers_give_nothing() {
             for (const text of ["", "no json", "[", "[}", "{\"a\":1}", "[1,2,\"x\"]"]) compare(tune.parseProposals(text).length, 0)

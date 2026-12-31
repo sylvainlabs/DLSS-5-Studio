@@ -49,6 +49,14 @@ Item {
             panel.setQuality(4); compare(panel.quality, 4)
             panel.setQuality(0); compare(panel.quality, 0)
         }
+        function test_second_layer_is_two_thirds_of_the_first() {
+            const before = studio.nrLayers
+            studio.nrLayers = [{ index: 1, enabled: true }, { index: 2, enabled: true }, { index: 3, enabled: true, residualStack: true, sizePercent: 100 }]
+            const sizes = () => studio.nrLayers.map(l => l.sizePercent).join()
+            panel.setQuality(4); compare(sizes(), "100,67,100"); compare(panel.quality, 4) // 4K, then 1440p
+            panel.setQuality(0); compare(sizes(), "50,33,100")
+            studio.nrLayers = before
+        }
         function test_sliders_are_together_and_switches_together() {
             studio.ecoState = "choice"; wait(50)
             const y = ["simple-style-row", "simple-strength", "simple-quality", "simple-motion", "simple-eco-row", "simple-daynight"]

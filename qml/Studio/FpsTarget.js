@@ -1,4 +1,6 @@
 .pragma library
+// From this GPU load on (%) a setup has no reserve left and is not proposed.
+var gpuFull = 92
 // 目标帧率: which setups to try for a wanted output rate, and when one of them holds it.
 
 // Smallest multiplier that reaches the target, 1 = without frame generation, 0 = out of reach.
@@ -37,7 +39,7 @@ function provenStutters(r) {
 // Average at the target, slowest frames close to it, no late frames, few stutters, some GPU left.
 function holds(r, target) {
     return !!r && !r.overload && r.fps >= target * 0.97 && (!(r.low1 > 0) || r.low1 >= target * 0.75)
-        && !(r.stepDownSec >= 1) && !(r.expiredPct >= 2) && !(r.gpu >= 97) && !(provenStutters(r) > 30)
+        && !(r.stepDownSec >= 1) && !(r.expiredPct >= 2) && !(r.gpu >= gpuFull) && !(provenStutters(r) > 30)
 }
 // Whether a run can end before its full time: the rate is far too low, or every limit is held
 // with room to spare. Anything close to a limit keeps its full time.

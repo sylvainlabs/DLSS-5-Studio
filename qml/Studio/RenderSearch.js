@@ -100,6 +100,10 @@ function create(kind, base, limits, axes) {
     return { kind: kind, base: base || {}, limits: limits, axes: l.axes.slice(0, axes), best: set, bestScore: null, axis: 0, dir: 0, tried: 0, trial: set, done: false }
 }
 
+// NR size (% per side) of the nth layer (0: first). The first one draws the picture, the later
+// ones only refine it: two thirds of its size, like 1440p after 4K.
+function layerSize(nth, size) { return nth > 0 ? Math.max(25, Math.round(size * 2 / 3)) : size }
+
 function round2(v) { return Math.round(v * 100) / 100 }
 
 function advance(s) {

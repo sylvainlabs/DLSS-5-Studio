@@ -160,20 +160,27 @@ ColumnLayout {
         if (w.faces) take("faces", c => c.kind === "region" && c.scope === 2)
         if (w.scene) take("scene", c => c.kind === "region" && c.scope === 0)
         if (w.bold) take("bold", c => c.kind === "level" && c.amount > 0.5)
+        // More to choose from: the other looks, without the extreme ones nobody asked for.
+        const same = c => list.some(x => x.name === c.name)
+        take("more", c => !same(c) && (Search.looks.some(l => l.kind === c.kind) || c.kind === "region" || (c.kind === "level" && c.amount < 1)))
         return [all[0]].concat(list)
     }
     readonly property var guideKinds: {
         const w = wishes, none = !pictureWishes.some(x => w[x.id] === true), kinds = []
         if (w.natural || none) kinds.push("natural")
         if (none) kinds.push("pushed")
-        if (none || w.photo || w.faces || w.scene || w.bold) kinds.push("photo")
+        kinds.push("photo") // the stronger looks start from it
         return kinds
     }
-    // One look per wish first, then the others, four at most.
+    // One look per wish first, then the others, eight at most. A look nobody asked for has
+    // to improve the picture and come close to the best one.
     function pickGuideLooks(all) {
-        const usable = all.filter(r => r.pass && r.kind !== "reference")
-        const first = usable.filter((r, i) => usable.findIndex(x => x.wish === r.wish) === i)
-        return first.concat(usable.filter(r => first.indexOf(r) < 0)).slice(0, 4)
+        const shown = all.filter(r => r.pass && r.kind !== "reference")
+        const top = shown.reduce((a, b) => Math.max(a, b.score || 0), 0)
+        const usable = shown.filter(r => r.wish !== "more" || (r.score > 0 && r.score > top - 30))
+        const first = usable.filter((r, i) => r.wish !== "more" && usable.findIndex(x => x.wish === r.wish) === i)
+        const asked = usable.filter(r => r.wish !== "more" && first.indexOf(r) < 0)
+        return first.concat(asked, usable.filter(r => r.wish === "more").sort((a, b) => b.score - a.score)).slice(0, 8)
     }
     property string guideLimit: "" // why the goal is lower than the wanted rate
     function startGuide() {
@@ -236,18 +243,27 @@ ColumnLayout {
         presetApplied = true
         applyMotion(c)
     }
+    // Nothing ran well: no list of setups to avoid, only why.
+    function nothingHolds(all) {
+        const best = all.reduce((a, b) => (b.fps || 0) > (a.fps || 0) ? b : a), fps = Math.round(best.fps || 0)
+        const outside = Target.outsideLimit(all)
+        if (outside === "gpu") return qsTr("所有设置都停在约 %1 fps：很可能有别的程序在占用显卡。关闭它后再测试，这次结果不算数。").arg(fps)
+        if (outside === "display") return qsTr("所有设置都停在约 %1 fps，而显卡几乎空闲：画面输出被限制了（屏幕关闭、已锁定或有帧率限制器）。这次结果不算数。").arg(fps)
+        return qsTr("没有设置能稳定运行，所以不给推荐。最接近的达到 %1 fps（目标 %2）。请降低目标帧率或限制游戏帧率，然后重新测试。").arg(fps).arg(Math.round(best.target || 0))
+    }
     function finishGuide(all) {
         studio.vfgAutoRegulate = ownRegulate; applyFg(ownFg)
         const passing = all.filter(r => r.pass)
         const best = (list, f) => list.reduce((a, b) => f(b) > f(a) ? b : a)
-        if (passing.length) best(passing, r => r.score).badges.push(qsTr("推荐"))
+        const asked = passing.filter(r => r.wish !== "more")
+        if (passing.length) best(asked.length ? asked : passing, r => r.score).badges.push(qsTr("推荐"))
         if (passing.length > 1) {
             best(passing, r => r.shot ? r.shot.sharpness : 0).badges.push(qsTr("最清晰"))
             best(passing, r => -(r.gpu >= 0 ? r.gpu : 100)).badges.push(qsTr("最省显卡"))
         }
-        guide = 0; results = passing.concat(all.filter(r => !r.pass)); phase = "done"; current = -1
+        guide = 0; results = passing; phase = "done"; current = -1
         runNote = passing.length ? qsTr("点一个方案，画面马上切换。喜欢哪个就保存哪个。")
-                                 : qsTr("没有方案能稳定达到 %1 fps，下面是最接近的结果。").arg(guideGoal)
+                                 : nothingHolds(all)
         if (guideLimit) runNote = guideLimit + "\n" + runNote
         if (selfRun) reportRun()
     }
@@ -431,11 +447,10 @@ ColumnLayout {
         if (hit) hit.badges.push(qsTr("推荐"))
         const untouched = all.filter(r => !r.reduced)
         const top = untouched.reduce((a, b) => Math.max(a, b.fps || 0), 0)
-        results = all; phase = "done"; current = -1
+        results = all.filter(r => r.pass); phase = "done"; current = -1
         if (hit && !hit.reduced) { applyResult(hit); runNote = qsTr("%1 fps 稳定达到，NR 画质没有降低。已应用最流畅的一套：%2").arg(targetFps).arg(hit.name) }
         else if (hit) runNote = qsTr("不降低画质最多 %1 fps。降低 NR 画质后可以达到 %2 fps：点“应用”确认，否则保持原设置。").arg(Math.round(top)).arg(targetFps)
-        else if (Target.outsideLimit(all) === "gpu") runNote = qsTr("所有设置都停在约 %1 fps：很可能有别的程序在占用显卡。关闭它后再测试，这次结果不算数。").arg(Math.round(best.fps || 0))
-        else if (Target.outsideLimit(all) === "display") runNote = qsTr("所有设置都停在约 %1 fps，而显卡几乎空闲：画面输出被限制了（屏幕关闭、已锁定或有帧率限制器）。这次结果不算数。").arg(Math.round(best.fps || 0))
+        else if (Target.outsideLimit(all) !== "") runNote = nothingHolds(all)
         else runNote = qsTr("这台电脑稳定不了 %1 fps。最接近的是 %2：%3 fps。").arg(targetFps).arg(best.name).arg(Math.round(best.fps || 0))
         if (selfRun) reportRun()
     }
@@ -543,7 +558,7 @@ ColumnLayout {
     function applySteps(set) {
         for (const base of baseLayers) {
             for (const k in set) {
-                if (k === "sizePercent") studio.setNrLayerParameter(base.index, k, set[k])
+                if (k === "sizePercent") studio.setNrLayerParameter(base.index, k, Search.layerSize(baseLayers.indexOf(base), set[k]))
                 else studio.setNrLayerParameter(base.index, k, Search.shifted(Number(base[k]), set[k], renderKeys[k] || [0, 1]))
             }
         }
@@ -569,7 +584,7 @@ ColumnLayout {
     function finishImprove(all) {
         labelRender(all)
         const own = all.find(r => r.kind === "current")
-        const usable = r => r.pass || !own || !own.pass
+        const usable = r => r.pass
         const kept = all.filter(r => r.kind === "reference" || r.kind === "current"
             || (r.kind === "lighter" ? usable(r) && !!r.shot && !!own && !!own.shot && r.shot.sharpness > own.shot.sharpness * 0.95 && ((r.pass && !own.pass) || (r.gpu < own.gpu - 2 && !(r.fps < own.fps * 0.98)))
                                      : !!own && usable(r) && Search.improves(r.kind, r.shot, own.shot)))
@@ -684,10 +699,10 @@ ColumnLayout {
             // The later passes only refine what the first one drew.
             const set = Object.assign({ intensity: own.intensity, tone: own.tone, structure: own.structure }, c.set)
             if (n > 0) set.total = Math.min(0.7, set.total !== undefined ? set.total : 1)
-            const size = set.sizePercent || (own.manualSize ? own.sizePercent : 0)
+            const size = set.sizePercent || (own.manualSize ? own.sizePercent : own.sizePolicy === 1 ? 100 : 0) // 1: native
             delete set.sizePercent
             for (const k in set) studio.setNrLayerParameter(at, k, set[k])
-            if (size) studio.setNrLayerParameter(at, "sizePercent", size)
+            if (size) studio.setNrLayerParameter(at, "sizePercent", Search.layerSize(n, size))
         }
         if (c.residual) studio.addEffect("nr", true)
         studio.nrEnabled = true
@@ -777,7 +792,7 @@ ColumnLayout {
             const size = c.set.sizePercent
             delete want.sizePercent
             for (const k in want) studio.setNrLayerParameter(base.index, k, want[k])
-            if (size) studio.setNrLayerParameter(base.index, "sizePercent", size)
+            if (size) studio.setNrLayerParameter(base.index, "sizePercent", Search.layerSize(first ? 0 : 1, size))
             else if (base.manualSize) studio.setNrLayerParameter(base.index, "sizePercent", base.sizePercent)
             else studio.setNrLayerParameter(base.index, "sizePolicy", base.sizePolicy)
             first = false
@@ -785,7 +800,10 @@ ColumnLayout {
         if (c.kind === "level" && c.amount > 1 && baseLayers.length) {
             presetApplied = true
             const extra = studio.duplicateNrLayer(baseLayers[baseLayers.length - 1].index)
-            if (extra >= 0) studio.setNrLayerParameter(extra, "total", 2)
+            if (extra >= 0) {
+                studio.setNrLayerParameter(extra, "total", 2)
+                if (baseLayers.length === 1) studio.setNrLayerParameter(extra, "sizePercent", Search.layerSize(1, c.set.sizePercent || 100))
+            }
         }
         if (c.kind === "region") {
             presetApplied = true
@@ -1019,7 +1037,7 @@ ColumnLayout {
         r.target = contentFpsGuess() * (mode !== "render" ? c.mult : studio.fgEnabled ? studio.fgMultiplier : 1)
         if (mode === "render" && studio.displayRefreshHz > 1) r.target = Math.min(r.target, studio.displayRefreshHz)
         r.steadiness = r.fps > 0 && r.low1 > 0 ? Math.min(1, r.low1 / r.fps) : 0
-        r.pass = !r.overload && r.stepDownSec < 1 && r.expiredPct < 2 && r.fps >= r.target * 0.9
+        r.pass = !r.overload && r.stepDownSec < 1 && r.expiredPct < 2 && r.fps >= r.target * 0.9 && !(r.gpu >= Target.gpuFull)
         if (mode === "fps") { r.target = targetFps; r.pass = Target.holds(r, targetFps) }
         if (mode === "guide") { r.target = guideGoal; r.pass = Target.holds(r, guideGoal) }
         return r
@@ -1095,7 +1113,7 @@ ColumnLayout {
         // Labels: load from the measured GPU, and one 推荐 / 最高帧率 / 最省电 each.
         const all = results.slice()
         for (const r of all) {
-            r.load = !r.pass ? 3 : r.gpu < 0 ? 1 : r.gpu < 55 ? 0 : r.gpu < 80 ? 1 : r.gpu < 92 ? 2 : 3
+            r.load = !r.pass ? 3 : r.gpu < 0 ? 1 : r.gpu < 55 ? 0 : r.gpu < 80 ? 1 : 2
             r.badges = []
         }
         if (guide === 1) { guideMotion(all); return }
@@ -1108,7 +1126,8 @@ ColumnLayout {
         if (mode === "guide") { finishGuide(all); return }
         if (aim === "improve") { finishImprove(all); return }
         if (aim === "pair") { finishPairs(all); return }
-        if (mode === "render") { labelRender(all); results = all; phase = "done"; current = -1; if (droppedAlike) runNote = qsTr("已跳过 %1 个几乎相同的画面").arg(droppedAlike); if (selfRun) reportRun(); return }
+        if (mode === "render") { labelRender(all); const good = all.filter(r => r.pass || r.kind === "reference"); results = good; phase = "done"; current = -1
+            if (!good.some(r => r.kind !== "reference")) runNote = nothingHolds(all); else if (droppedAlike) runNote = qsTr("已跳过 %1 个几乎相同的画面").arg(droppedAlike); if (selfRun) reportRun(); return }
         if (mode === "fps") { studio.vfgAutoRegulate = ownRegulate; applyFg(ownFg); finishTarget(all); return }
         const passing = all.filter(r => r.pass)
         const rec = passing.find(r => r.load <= 1) || passing.find(r => r.load <= 2) || passing[0]
@@ -1119,9 +1138,10 @@ ColumnLayout {
             const lightest = passing.reduce((a, b) => (b.gpu >= 0 && b.gpu < a.gpu) ? b : a)
             if (lightest !== rec && lightest !== fastest) lightest.badges.push(qsTr("最省显卡"))
         }
-        results = all
+        results = passing
         phase = "done"
         current = -1
+        if (!passing.length && all.length) runNote = nothingHolds(all)
     }
     function applyBackup() { return !!backupName && applyPresetNamed(backupName) }
     function dropBackup() {
@@ -1592,9 +1612,10 @@ ColumnLayout {
                         visible: dlg.phase === "done"
                         spacing: 4
                         VTag {
+                            visible: row.modelData.load < 3 // only the user's own picture can be above it here
                             text: row.modelData.load === 0 ? qsTr("低负载") : row.modelData.load === 1 ? qsTr("中负载")
-                                  : row.modelData.load === 2 ? qsTr("高负载") : qsTr("超载（不推荐）")
-                            kind: row.modelData.load === 3 ? "warn" : row.modelData.load === 0 ? "ok" : ""
+                                  : qsTr("高负载")
+                            kind: row.modelData.load === 0 ? "ok" : ""
                         }
                         VTag { objectName: "autotune-active"; visible: row.active; text: qsTr("正在显示"); kind: "acc" }
                         VTag { visible: row.modelData.reduced === true; text: qsTr("NR 画质降低"); kind: "warn" }

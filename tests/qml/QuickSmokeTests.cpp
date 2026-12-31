@@ -94,6 +94,7 @@ QtObject {
         return true
     }
     property var labEdit: ({})
+    property bool vfgAutoRegulate: false
     property bool paused: false
     property bool isImage: false
     signal nrLabPreviewChanged()
