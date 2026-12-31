@@ -170,6 +170,11 @@ Item {
             backend.stageTimings = few; wait(20); page.syncExpandedMetersHeight(true)
             compare(page.videoViewport.height, before)
         }
+        function test_the_threshold_shows_its_percentage() {
+            const row = findChild(page, "list-fg-keep-threshold"); verify(row)
+            backend.setPreference("fgKeepPercent", 84)
+            compare(row.value, "84%"); verify(row.valueSlider, "the number can be typed")
+        }
         function test_signal_tracks_current_input_and_preview() {
             const format = findChild(page, "pro-input-format")
             const audio = findChild(page, "pro-audio-format")

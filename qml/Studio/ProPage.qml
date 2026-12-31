@@ -3007,6 +3007,7 @@ VPage {
                             }
                             VRow {
                                 objectName: "list-fg-keep-threshold"
+                                value: Number(studio.preferences.fgKeepPercent ?? 90) + "%"
                                 visible: studio.fgEnabled && studio.fgMultiplier >= 3 && Number(studio.preferences.fgKeepMode ?? 1) === 3
                                 label: qsTr("降倍阈值")
                                 hint: qsTr("一组补帧的常用耗时占可用时间的比例超过此值就降低倍率。数值越高，3X / 4X 保持得越久，但更容易卡顿；越低，越早降到 2X。默认 90%。")
