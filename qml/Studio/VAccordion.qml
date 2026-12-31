@@ -16,6 +16,7 @@ Rectangle {
     id: acc
     property string title: ""
     property string summary: ""
+    property string notice: "" // a warning on its own line: it wraps and never covers the title
     property string glyph: ""
     property color hue: Theme.accent
     property bool enabledSwitch: true
@@ -170,6 +171,18 @@ Rectangle {
                         Layout.minimumWidth: 0
                         wrapMode: Text.Wrap
                     }
+                    Text {
+                        objectName: "accordion-notice"
+                        Layout.fillWidth: true
+                        visible: acc.notice.length > 0
+                        text: acc.notice
+                        color: Theme.warn
+                        font.family: Theme.fontUi
+                        font.pixelSize: 11
+                        font.weight: Font.DemiBold; font.variableAxes: Theme.axesDemiBold
+                        Layout.minimumWidth: 0
+                        wrapMode: Text.Wrap
+                    }
                 }
 
                 RowLayout {
@@ -202,7 +215,7 @@ Rectangle {
             activeFocusOnTab: true
             Accessible.role: Accessible.Button
             Accessible.name: acc.title
-            Accessible.description: acc.summary
+            Accessible.description: acc.notice.length > 0 ? acc.summary + " · " + acc.notice : acc.summary
             Accessible.onPressAction: header.toggle()
             Keys.onShortcutOverride: event => event.accepted = K.isActivateKey(event)
             Keys.onPressed: event => K.activate(event, () => header.toggle())

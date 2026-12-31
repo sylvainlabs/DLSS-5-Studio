@@ -291,6 +291,21 @@ Item {
             } finally { Theme.reduced=true }
         }
 
+        // A long warning wraps under the title; it never runs over it or the switch.
+        function test_accordionNoticeNeverCoversTitle() {
+            const f = createTemporaryQmlObject(`import QtQuick; import Studio; VAccordion {
+                x:700;y:10;width:210;open:false;title:"AI Frame Generation";summary:"Always after every picture effect";switchObjectName:"notice-switch" }`, root)
+            waitForRendering(f)
+            const plain = f.headerHeight
+            const notice = findChild(f, "accordion-notice"), toggle = findChild(f, "notice-switch")
+            verify(!notice.visible)
+            f.notice = "Last group submitted no generated frames"
+            tryVerify(() => notice.visible && f.headerHeight > plain)
+            const title = notice.parent.children[0], summary = notice.parent.children[1]
+            tryVerify(() => summary.y >= title.y + title.height && notice.y >= summary.y + summary.height)
+            verify(notice.mapToItem(f, notice.width, 0).x <= toggle.mapToItem(f, 0, 0).x)
+            verify(notice.mapToItem(f, 0, notice.height).y <= f.headerHeight)
+        }
         function test_accordion_header_action_keeps_open_state() {
             const f=createTemporaryQmlObject(`import QtQuick; import Studio; VAccordion {
                 id:fixture;x:700;y:10;width:330;open:true;enabledSwitch:false;title:"颜色";

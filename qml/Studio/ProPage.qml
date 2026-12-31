@@ -2706,19 +2706,9 @@ VPage {
                                      : qsTr(" · 已关闭"))
                             switchObjectName: "list-fg-enabled"
                             switchAvailable: studio.fgEnabled || Support.available(studio, "frame-generation")
-                            headerActions: Row {
-                                spacing: 4
-                                VTag {
-                                    visible: (studio.fgEffectiveBadge || "").length > 0
-                                    text: studio.fgEffectiveBadge || ""
-                                    kind: "warn"
-                                }
-                                VTag {
-                                    visible: studio.running === true && studio.applying !== true && studio.fgEnabled === true && studio.fgActive === false
-                                    text: qsTr("未生效")
-                                    kind: "warn"
-                                }
-                            }
+                            notice: [studio.fgEffectiveBadge || "",
+                                     studio.running === true && studio.applying !== true && studio.fgEnabled === true && studio.fgActive === false
+                                     ? qsTr("未生效") : ""].filter(t => t.length > 0).join(" · ")
                             on: studio.fgEnabled
                             onToggled: on => studio.fgEnabled = on
                             open: true
