@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "studio/ui/GameLimiter.h"
 #include <windows.h>
+#include "studio/gfx/PresentationHooks.h"
 #include <cstdio>
 #include <cstdlib>
 using namespace studio::ui::limiter;
@@ -19,6 +20,15 @@ int wmain(int argc, wchar_t** argv) {
     CHECK(protectedName(L"EasyAntiCheat_EOS.dll") && protectedName(L"BEClient_x64.dll") && protectedName(L"VALORANT-Win64-Shipping.exe") && protectedName(L"start_protected_game.exe"));
     CHECK(!protectedName(L"BH6.exe") && !protectedName(L"d3d9.dll") && !protectedName(L"steam_api.dll"));
     CHECK(Own{}.set(0, 30) == Result::Failed); CHECK(Own{}.set(4, 30) == Result::Elevated);
+    { // RivaTuner's Global limit never holds this program back; a value the user set stays.
+        using namespace studio::gfx;
+        for (const bool osdOff : {false, true}) {
+            const wchar_t* v = rivaTunerOverride(L"", osdOff); CHECK(v && wcsstr(v, L"FramerateLimit,0") && wcsstr(v, L"FrametimeLimit,0"));
+            CHECK((wcsstr(v, L"EnableOSD,0") != nullptr) == osdOff);
+            CHECK(rivaTunerOverride(v, !osdOff) != v && rivaTunerOverride(v, !osdOff)); // the interface changed at a restart
+        }
+        CHECK(!rivaTunerOverride(L"EnableOSD,1", false));
+    }
     if (argc == 3) { // <pid> <fps>: a program that shows pictures as fast as it can
         Own own; const auto pid = wcstoul(argv[1], nullptr, 10); const unsigned fps = unsigned(_wtoi(argv[2]));
         const auto r = own.set(pid, fps); if (r != Result::Done) { std::printf("limite refusee %d\n", int(r)); return 1; }

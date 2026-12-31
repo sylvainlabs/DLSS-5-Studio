@@ -189,7 +189,17 @@ inline PresentationOverlayScan scanPresentationOverlays() {
 // it ("Name,value[,Name,value…]", RTSSHooks64.dll); EnableOSD is one of the properties it
 // accepts. With EnableOSD,0 it still counts frames but never draws in this process.
 inline constexpr wchar_t kRivaTunerProfileOverride[] = L"RTSSHooksProfileOverride";
-inline constexpr wchar_t kRivaTunerOsdOff[] = L"EnableOSD,0";
+// RivaTuner's Global frame rate limit holds every program back, this one included. A 30 FPS
+// limit meant for the game then held our own pictures to 30 a second, generated ones too: each
+// Present waited 33 ms and the picture stuttered (2026-12-31). The game keeps its limit, we
+// never take one.
+inline constexpr wchar_t kRivaTunerNoLimit[] = L"FramerateLimit,0,FrametimeLimit,0";
+inline constexpr wchar_t kRivaTunerNoLimitOsdOff[] = L"EnableOSD,0,FramerateLimit,0,FrametimeLimit,0";
+// What the variable should be, or nullptr to leave a value the user set themselves.
+inline const wchar_t* rivaTunerOverride(const wchar_t* current, bool osdOff) {
+    const bool ours = !current[0] || wcscmp(current, kRivaTunerNoLimit) == 0 || wcscmp(current, kRivaTunerNoLimitOsdOff) == 0;
+    return !ours ? nullptr : osdOff ? kRivaTunerNoLimitOsdOff : kRivaTunerNoLimit;
+}
 
 // The first injected overlay found, or nullptr.
 inline const PresentationHook* injectedPresentationHook() {

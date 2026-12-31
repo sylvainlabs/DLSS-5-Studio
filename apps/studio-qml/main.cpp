@@ -1053,14 +1053,15 @@ static int runApplication(int argc, char** argv, QString& restartProgram, QStrin
         // started after DLSS 5 Studio (or kept with 监控软件兼容 off) cannot take the device down.
         // RTSS reads the variable when it loads its profile here; a software interface
         // leaves it out (and clears it after a restart from a GPU-interface run).
-        wchar_t current[64]{};
-        const DWORD length = GetEnvironmentVariableW(studio::gfx::kRivaTunerProfileOverride, current, 64);
-        const bool ours = length > 0 && wcscmp(current, studio::gfx::kRivaTunerOsdOff) == 0;
+        // Either way RivaTuner's Global limit does not hold this process back.
+        wchar_t current[256]{};
+        const DWORD length = GetEnvironmentVariableW(studio::gfx::kRivaTunerProfileOverride, current, 256);
+        if (length >= 256) wcscpy_s(current, L"?"); // longer than anything of ours
         const bool gpuD3d12 = !softwareUi && _wcsicmp(forcedRenderer, L"d3d11") != 0;
-        if (gpuD3d12 && length == 0) SetEnvironmentVariableW(studio::gfx::kRivaTunerProfileOverride, studio::gfx::kRivaTunerOsdOff);
-        else if (!gpuD3d12 && ours) SetEnvironmentVariableW(studio::gfx::kRivaTunerProfileOverride, nullptr);
-        studio::log::info("app", std::format("RivaTuner running={} injected={} compat={} OSD in this process={}", rivaTuner,
-            GetModuleHandleW(L"RTSSHooks64.dll") != nullptr, overlayCompatAuto ? "auto" : "off", gpuD3d12 ? "off (GPU interface)" : "on"));
+        const wchar_t* wanted = studio::gfx::rivaTunerOverride(current, gpuD3d12);
+        if (wanted) SetEnvironmentVariableW(studio::gfx::kRivaTunerProfileOverride, wanted);
+        studio::log::info("app", std::format("RivaTuner running={} injected={} compat={} OSD in this process={} its frame limit here={}", rivaTuner,
+            GetModuleHandleW(L"RTSSHooks64.dll") != nullptr, overlayCompatAuto ? "auto" : "off", gpuD3d12 ? "off (GPU interface)" : "on", wanted ? "ignored" : "set by the user"));
         studio::log::info("app", std::format("NVIDIA overlay running={} GamePP running={} Douyin companion running={} interface={}", nvidiaOverlay, gamePP, douyin, softwareUi ? "software" : "GPU"));
     }
     {
