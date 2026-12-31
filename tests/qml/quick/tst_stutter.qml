@@ -1,0 +1,75 @@
+import QtQuick
+import QtTest
+import Studio
+
+// 流畅: the analysis panel, and the game's frame rate limit with its anti-cheat warning.
+Item {
+    id: root
+    width: 420; height: 1400
+    QtObject {
+        id: studio
+        property var stutter: ({ phase: "off" })
+        property var gameLimit: ({ choice: "auto", next: "own", target: "" })
+        property var calls: []
+        function stutterHistory(n) { return [{ fps: 30, hitches: 0, cause: "none" }, { fps: 27, hitches: 3, cause: "gpuShared" }] }
+        function setStutterAuto(on) { calls = calls.concat([["auto", on]]) }
+        function retryStutterFix() { calls = calls.concat([["retry"]]) }
+        function setGameLimit(fps, understood) { calls = calls.concat([["limit", fps, understood === true]]) }
+        function setGameLimitMethod(m) { calls = calls.concat([["method", m]]) }
+        function openRivaTuner() { calls = calls.concat([["riva"]]) }
+    }
+    property string went: ""
+    Rectangle { anchors.fill: parent; color: Theme.bg }
+    Column {
+        width: 400; spacing: 10; x: 10; y: 10
+        ProStutterPanel { id: panel; width: 400; onTabRequested: id => root.went = id }
+        VGroup { width: 400; GameLimitRows { id: limits } }
+    }
+    TestCase {
+        name: "Stutter"
+        when: windowShown
+        function init() { studio.calls = []; studio.stutter = { phase: "off" }; studio.gameLimit = { choice: "auto", next: "own", target: "" }; root.went = "" }
+        function item(n) { const i = findChild(root, n); verify(i, n); return i }
+        function test_a_struggling_game_is_explained_and_gets_the_limit_as_advice() {
+            studio.stutter = { phase: "rough", cause: "gpuShared", perMinute: 34, gameFps: 34.6, targetFps: 60, shownFps: 68, since: 40, samePc: true, gpu: 97, gpuGame: 41, gpuSelf: 52, gpuOther: 3, auto: true, trying: "priority", done: [{ step: "faster", kept: true }], uneven: 20, cpu: 30 }
+            wait(50)
+            verify(item("stutter-line").text.indexOf("34") >= 0)
+            verify(item("stutter-why").visible); verify(item("stutter-trying").visible); verify(item("stutter-graph").visible)
+            const go = item("stutter-limit"); verify(go.visible)
+            go.clicked(); compare(root.went, "fg")
+            verify(panel.width <= 400); verify(panel.implicitHeight > 200)
+        }
+        function test_a_smooth_game_gets_no_advice() {
+            studio.stutter = { phase: "smooth", cause: "none", perMinute: 0, gameFps: 30, targetFps: 30, shownFps: 60 }
+            wait(20)
+            verify(!item("stutter-why").visible); compare(item("stutter-advice").count, 0)
+        }
+        function test_the_built_in_limit_warns_before_it_does_anything() {
+            studio.gameLimit = { choice: "own", next: "own", target: "game.exe", remembered: 0, understood: false }
+            wait(20)
+            verify(item("limit-warning").visible)
+            const apply = item("limit-apply"); verify(apply.enabled)
+            apply.clicked(); compare(studio.calls.length, 0)
+            apply.clicked(); compare(studio.calls[0], ["limit", 30, true])
+        }
+        function test_an_anti_cheat_locks_the_built_in_limit() {
+            studio.gameLimit = { choice: "own", next: "own", target: "game.exe", antiCheat: "EasyAntiCheat", understood: true }
+            wait(20)
+            verify(!item("limit-apply").enabled); verify(item("limit-warning").text.indexOf("EasyAntiCheat") >= 0)
+            studio.gameLimit = { choice: "riva", next: "riva", target: "game.exe", antiCheat: "EasyAntiCheat", rivaRunning: true }
+            wait(20)
+            verify(item("limit-apply").enabled); verify(!item("limit-warning").visible)
+        }
+        function test_rivatuner_is_offered_when_it_is_not_running() {
+            studio.gameLimit = { choice: "auto", next: "own", target: "game.exe", rivaInstalled: true, rivaRunning: false }
+            wait(20)
+            const open = item("limit-riva"); verify(open.visible); open.clicked(); compare(studio.calls[0][0], "riva")
+        }
+        function test_a_limit_in_force_can_be_taken_away() {
+            studio.gameLimit = { choice: "riva", next: "riva", target: "game.exe", rivaRunning: true, fps: 30, method: "riva", remembered: 30 }
+            wait(20)
+            verify(!item("limit-apply").enabled); const off = item("limit-off"); verify(off.visible)
+            off.clicked(); compare(studio.calls[0], ["limit", 0, false])
+        }
+    }
+}

@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "Play in DLSS 5 Studio",
+  "version": "1.2",
+  "description": "Send the YouTube, Twitch or Bilibili video of this tab, or a direct media address, to DLSS 5 Studio",
+  "permissions": [
+    "activeTab",
+    "scripting"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1:18765/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Play in DLSS 5 Studio",
+    "default_icon": {
+      "16": "icon16.png",
+      "48": "icon48.png",
+      "128": "icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icon16.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  }
+}

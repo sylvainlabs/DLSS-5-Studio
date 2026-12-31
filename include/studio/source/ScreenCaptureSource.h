@@ -1,0 +1,78 @@
+#pragma once
+#include "studio/source/IFrameSource.h"
+#include <memory>
+#include <vector>
+
+namespace studio::source {
+enum class ScreenTargetKind { Window, Monitor };
+enum class ScreenCaptureMethod { Wgc, Duplication };
+struct ScreenCaptureOptions {
+    ScreenTargetKind kind=ScreenTargetKind::Window;
+    ScreenCaptureMethod method=ScreenCaptureMethod::Wgc;
+    uint64_t target=0;
+    unsigned fps=0; // 0 follows the captured target's display refresh rate
+    bool cursor=true;
+    // No yellow WGC capture border (Windows 11). Monitor captures always drop it;
+    // a window capture drops it in 游戏模式. Carried in the URI's cursor field (bit 1).
+    bool borderless=false;
+    // Window targets: capture the client area only (no title bar, frame or rounded
+    // corners), so a game window arrives 1:1. Bit 2 of the URI's cursor field.
+    bool clientArea=false;
+    // Window targets: remove the program's title bar and frame while it is captured and
+    // put them back on close (BorderlessWindow.h). Bit 3 of the URI's cursor field.
+    bool stripFrame=false;
+    // Window only: the program itself renders HDR. Off by default: on an HDR display Windows
+    // hands an SDR window over in scRGB, scaled by the SDR brightness slider, and treating
+    // that as HDR washes its colours out.
+    bool hdrWindow=false;
+    // Window only, 游戏模式: keep the window in the middle of its monitor, so the picture
+    // drawn over it is centred as well. Moved back on close.
+    bool centerWindow=false;
+    unsigned left=0,top=0,right=0,bottom=0; // crop margins in source pixels
+    std::wstring uri() const;
+    static bool parse(const std::wstring&,ScreenCaptureOptions&);
+};
+struct ScreenCaptureTarget {
+    ScreenTargetKind kind;
+    uint64_t handle;
+    uint32_t processId=0;
+    std::wstring name;
+    unsigned width=0,height=0,refresh=0;
+    // A window on another Windows virtual desktop (cloaked by the shell, still
+    // captured by WGC). desktopNumber is that desktop's 1-based Task View position
+    // (0 if Windows does not say), desktopName the user's name for it (may be empty).
+    // Such windows are listed after those on the shown desktop.
+    bool otherDesktop=false;
+    unsigned desktopNumber=0;
+    std::wstring desktopName;
+    // LUID of the adapter that drives the display the target is shown on (the source
+    // adapter of its Windows display path), 0 if Windows does not say. When this is not
+    // the adapter DLSS 5 Studio processes on, Windows copies every captured frame between the
+    // two GPUs (issue #107).
+    uint64_t displayAdapter=0;
+};
+struct ScreenCaptureMetrics {uint64_t received=0,delivered=0,dropped=0;double ageMs=0;double brightness=-1; /* mean of the captured picture, 0-100 %; -1 unknown */};
+// While a monitor capture runs, DLSS 5 Studio's own windows are excluded from it. A window
+// shown after the capture opened (the control pill appears ~0.1 s later) is passed
+// here by the GUI thread before it becomes visible; outside a capture it is a no-op.
+void excludeWindowFromScreenCapture(void* window); // an HWND
+// The adapter (LUID) driving a monitor's display path, 0 if Windows does not say.
+uint64_t displayAdapterLuid(void* monitor); // an HMONITOR
+class ScreenCaptureSource final:public IFrameSource {
+public:
+    ScreenCaptureSource();~ScreenCaptureSource() override;
+    static std::vector<ScreenCaptureTarget> targets(ScreenTargetKind);
+    bool open(const SourceOpenDesc&) override;
+    const SourceInfo& info()const override;
+    SourceReadStatus read(pipeline::FramePacket&,const AVFrame**) override;
+    bool seek(const pipeline::Rational&) override{return false;}
+    void close()noexcept override;
+    std::wstring status()const;
+    ScreenCaptureMetrics metrics()const;
+    void* frameEvent()const;
+    // A captured picture reached the screen this long after its capture (100 ns).
+    void pictureShown(int64_t delay100ns);
+private:
+    struct Impl;std::unique_ptr<Impl> p_;
+};
+}
