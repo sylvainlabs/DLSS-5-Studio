@@ -14,7 +14,34 @@ What changes most is the light and the skin. That part is called neural renderin
 
 Too many settings? AI mode takes the scene you have on screen, tries a bunch of settings on it, throws out the ones that look the same and shows you what's left. You click the one you like and that's it. It can also start from a preset you already have, or make two of them, one for bright scenes and one for dark ones. If you'd rather do it by hand, there's a simple panel with three sliders and a pro one with everything in it.
 
-In a cave or in the middle of the night, a look that's too strong lightens the shadows and you get a grey veil. Adaptive light keeps an eye on that. It leaves your settings alone and only eases off on the shadows when the scene is dark. It comes switched on.
+## How the AI works
+
+There are two parts, and they do different jobs.
+
+**DLSS 5 is the AI that draws.** It only gets the picture of your game and paints it again on your graphics card, it has no idea what game it is. So it guesses. Sometimes a face changes a bit, or small text looks weird. Radeon cards use another version of the model.
+
+**AI mode doesn't draw anything, it looks for good settings.** It isn't a neural network: it tries things and measures them.
+
+1. You stop somewhere in your game and let go of the controller.
+2. It takes a picture without any effect, then one for each setting it tries. More detail and the colours are still ok? It keeps the setting. If not it goes back.
+3. After that it looks at your FPS, and when it's too heavy for your card it tries a smaller size.
+4. You get a few looks and you click on the one you like.
+
+If something big moved in the picture you'll have to do it again. Your old settings are saved first. Nothing leaves your PC, unless you plug your own AI assistant in the pro mode and ask it for ideas, then it gets the test pictures.
+
+## Adaptive light
+
+DLSS 5 brightens a lot. In a dark cellar your blacks turn grey and you don't want that.
+
+The app looks at how bright your game is before the effect, from 0 to 100 %. Over 33 % it does nothing. Under that it calms the shadows down, and at 13 % it goes all the way. It takes a few seconds, so a flash won't mess up the picture. A lamp or a face in the light stays like it was, only the dark parts change. Your settings don't move.
+
+It's on when you install the app. There are three sliders:
+
+- **Shadow protection:** how strong it is, 70 % at first.
+- **Brightness limit:** what counts as dark.
+- **Transition time:** how fast it follows.
+
+You can also give it two presets, one for bright scenes and one for dark ones, and it goes from one to the other by itself. It needs a window or screen capture to work.
 
 ## Stutters
 
