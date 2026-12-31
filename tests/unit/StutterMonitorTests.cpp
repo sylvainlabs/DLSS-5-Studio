@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-#include "studio/diagnostics/StutterFix.h"
+#include "studio/diagnostics/StutterTest.h"
 #include <cstdio>
 using namespace studio::diagnostics;
 static int bad = 0;
@@ -27,18 +27,26 @@ int main() {
     { Sim s; s.run(40, {33.333}); s.m.rebuild(s.t); s.run(.5, {33.333}, 300000, 6); CHECK(s.m.report(s.t + S).cause == StutterCause::Rebuild); }
     { Sim s; s.run(40, {33.333}); s.t += S * 3; s.run(20, {33.333}); CHECK(s.m.report(s.t).perMinute == 0); } // a pause is no stutter
     { Sim s; s.run(700, {33.333}); CHECK(s.m.report(s.t).history.size() == StutterMonitor::kHistory); }
-    // The correction: a step that helps stays, one that does not goes back and the next one comes.
-    const auto play = [](StutterStep cure) { Sim s; StutterFix f; StutterFixContext c{true, false, true, true}; s.run(60, {33.333}); s.m.system({97, 72, 25, 3, 20, 2700});
-        bool cured = false; std::vector<std::pair<StutterFix::Act, StutterStep>> log;
-        for (int i = 0; i < 200; ++i) { s.run(1, cured ? std::vector<double>{33.333} : std::vector<double>{33.3, 33.3, 45, 33.3, 40}); const auto d = f.update(s.m.report(s.t), c, 1);
-            if (d.act == StutterFix::Act::Nothing) continue; log.push_back({d.act, d.step});
-            if (d.act == StutterFix::Act::Apply && d.step == cure) cured = true;
-            if (d.act == StutterFix::Act::Keep && d.step == StutterStep::GpuPriority) c.canPriority = false;
-            if (d.act == StutterFix::Act::Keep && d.step == StutterStep::FasterFrames) c.canFaster = false; }
-        return std::pair(log, f.exhausted()); };
-    using A = StutterFix::Act; using St = StutterStep;
-    { const auto [log, out] = play(St::GpuPriority); CHECK(log.size() == 2 && log[0] == std::pair(A::Apply, St::GpuPriority) && log[1] == std::pair(A::Keep, St::GpuPriority) && !out); }
-    { const auto [log, out] = play(St::FasterFrames); CHECK(log.size() == 4 && log[1] == std::pair(A::Revert, St::GpuPriority) && log[3] == std::pair(A::Keep, St::FasterFrames)); }
-    { const auto [log, out] = play(St::None); CHECK(log.size() == 6 && log[5] == std::pair(A::Revert, St::FewerFrames) && out); } // nothing helps: everything is back as it was
+    // The test: each step is measured, what helps is built on, and only a recommendation remains.
+    using A = StutterTest::Act; using St = StutterStep;
+    const std::vector<St> all{St::GpuPriority, St::GpuEqual, St::FasterFrames, St::FewerFrames};
+    const auto play = [&](std::vector<St> cures, bool rough = true, int pauseAt = -1) { Sim s; StutterTest f; std::vector<St> on; std::vector<A> acts; int took = 0; s.run(60, {33.333}); s.m.system({97, 72, 25, 3, 20, 2700});
+        if (rough) s.run(20, {33.3, 33.3, 45, 33.3, 40}); f.begin(all); CHECK(f.running() && f.recommended().empty() && f.secondsLeft() == 100);
+        for (; took < 300 && f.running(); ++took) {
+            const auto active = [&](St x) { return std::count(on.begin(), on.end(), x) > 0; };
+            bool cured = !rough; for (auto x : cures) cured = cured || active(x);
+            s.run(1, cured ? std::vector<double>{33.333} : std::vector<double>{33.3, 33.3, 45, 33.3, 40});
+            const double left = f.secondsLeft(); const bool moving = !(pauseAt >= 0 && took >= pauseAt && took < pauseAt + 30);
+            const auto d = f.update(s.m.report(s.t), moving, 1); if (!moving) CHECK(f.secondsLeft() == left && d.act == A::Nothing);
+            CHECK(f.secondsLeft() <= left + 1e-9);
+            if (d.act == A::Apply) on.push_back(d.step); else if (d.act == A::Undo) on.pop_back(); else if (d.act == A::Finish) on.clear();
+            if (d.act != A::Nothing) acts.push_back(d.act); }
+        CHECK(on.empty() && f.phase() == StutterTest::Phase::Done && f.progress() == 1 && acts.back() == A::Finish); // everything was put back
+        return std::pair(f, took); };
+    { const auto [f, t] = play({St::GpuPriority}); CHECK(f.recommended() == std::vector{St::GpuPriority} && f.tried().size() == 1 && t < 50 && f.before().perMinute > 60 && f.after().perMinute < 5); }
+    { const auto [f, t] = play({St::FasterFrames}); CHECK(f.recommended() == std::vector{St::FasterFrames} && f.tried().size() == 3 && !f.tried()[0].helped); }
+    { const auto [f, t] = play({}); CHECK(f.recommended().empty() && f.tried().size() == 4 && !f.wasSmooth() && t <= 110); }
+    { const auto [f, t] = play({}, false); CHECK(f.recommended().empty() && f.tried().empty() && f.wasSmooth() && t < 25); } // a smooth game is left alone at once
+    { const auto [f, t] = play({St::GpuPriority}, true, 8); CHECK(f.recommended().size() == 1 && t > 60); }                // a menu stops the clock
     std::printf(bad ? "%d echecs\n" : "ok\n", bad); return bad != 0;
 }

@@ -1,5 +1,6 @@
 // QML bridge: Capture responsibilities.
 #include "../QmlPlayerBridge_p.h"
+#include "studio/diagnostics/StutterMonitor.h"
 #include "studio/source/VirtualDesktop.h"
 #include "studio/source/WasapiAudioInput.h"
 #include "studio/source/CaptureAutoAdapt.h"
@@ -1086,7 +1087,25 @@ bool QmlPlayerBridge::setScreenOption(const QString& key, const QVariant& value)
     emit captureChanged();
     return true;
 }
-bool QmlPlayerBridge::startScreenCapture(bool cropPreview) {
+bool QmlPlayerBridge::startScreenCapture(bool cropPreview) { return openScreenCapture(cropPreview, screenOptions().value("passthrough").toBool()); }
+bool QmlPlayerBridge::startGameMode() {
+    auto& i = *impl_;
+    if (i.openingSource || i.screenCropPreview || !i.snapshot.running || i.snapshot.failed || sourceKind() != QLatin1String("screen")) return false;
+    if (gameMode()) return true; // only the full screen was left
+    if (recording()) { emit notice(tr("请先停止录制，再进入游戏模式"), true); return false; }
+    // The captured window, or the one its program opened since; never another one from the picker.
+    i.screenList = source::ScreenCaptureSource::targets(i.screenLiveKind);
+    const auto program = diagnostics::stutterMonitor().gameProcess.load();
+    QString target;
+    for (const auto& t : i.screenList) {
+        if (QString::number(t.handle) == i.screenLiveTarget) { target = i.screenLiveTarget; break; }
+        if (target.isEmpty() && program && t.processId == program) target = QString::number(t.handle);
+    }
+    if (target.isEmpty()) { emit notice(tr("先选择一个捕获目标"), true); return false; }
+    i.screenTarget = target;
+    return openScreenCapture(false, true);
+}
+bool QmlPlayerBridge::openScreenCapture(bool cropPreview, bool game) {
     const auto o = screenOptions();
     source::ScreenCaptureOptions value;
     bool found = false;
@@ -1094,7 +1113,7 @@ bool QmlPlayerBridge::startScreenCapture(bool cropPreview) {
         if (QString::number(t.handle) == impl_->screenTarget) { value.kind = t.kind; value.target = t.handle; found = true; }
     if (!found) { emit notice(tr("先选择一个捕获目标"), true); return false; }
     constexpr unsigned rates[] = {0, 30, 60, 120, 144, 240};
-    value.method = source::ScreenCaptureMethod(o.value("method").toInt());
+    value.method = value.kind == source::ScreenTargetKind::Window ? source::ScreenCaptureMethod::Wgc : source::ScreenCaptureMethod(o.value("method").toInt());
     value.fps = rates[std::clamp(o.value("fps").toInt(), 0, 5)];
     value.cursor = o.value("cursor").toBool();
     // Windows only: the bare client area, without the yellow capture border Windows can draw.
@@ -1107,7 +1126,6 @@ bool QmlPlayerBridge::startScreenCapture(bool cropPreview) {
     // 游戏模式: the real pointer is drawn on top, so the picture carries none (a
     // second, late pointer otherwise), the picture must match the screen 1:1 for
     // clicks to land where they are seen (no crop), and the yellow border goes.
-    const bool game = o.value("passthrough").toBool();
     if (cropPreview && game) return false;
     // 游戏模式 hands the foreground to the captured window, and activating a window
     // on another virtual desktop makes Windows switch to that desktop, away from
@@ -1144,6 +1162,7 @@ bool QmlPlayerBridge::startScreenCapture(bool cropPreview) {
     for (const auto& t : impl_->screenList) if (t.handle == value.target) otherDesktop = t.otherDesktop;
     studio::log::info("screen-ui", std::format("start kind={} method={} fps={} cursor={} crop={},{},{},{} fill={} gameMode={} otherVirtualDesktop={}", int(value.kind), int(value.method),
         value.fps, value.cursor, value.left, value.top, value.right, value.bottom, o.value("fill").toBool(), game, otherDesktop));
+    impl_->screenLiveTarget = impl_->screenTarget; impl_->screenLiveKind = value.kind;
     openSourceUri(value.uri(), wideOf(screenTargetLabel()), !cropPreview && o.value("fill").toBool());
     impl_->screenCropPreview = cropPreview;
     impl_->liveKind = QStringLiteral("screen");

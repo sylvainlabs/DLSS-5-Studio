@@ -12,8 +12,9 @@ Item {
         property var gameLimit: ({ choice: "auto", next: "own", target: "" })
         property var calls: []
         function stutterHistory(n) { return [{ fps: 30, hitches: 0, cause: "none" }, { fps: 27, hitches: 3, cause: "gpuShared" }] }
-        function setStutterAuto(on) { calls = calls.concat([["auto", on]]) }
-        function retryStutterFix() { calls = calls.concat([["retry"]]) }
+        function startStutterTest() { calls = calls.concat([["start"]]); return true }
+        function stopStutterTest() { calls = calls.concat([["stop"]]) }
+        function applyStutterTest() { calls = calls.concat([["apply"]]); return true }
         function setGameLimit(fps, understood) { calls = calls.concat([["limit", fps, understood === true]]) }
         function setGameLimitMethod(m) { calls = calls.concat([["method", m]]) }
         function openRivaTuner() { calls = calls.concat([["riva"]]) }
@@ -31,13 +32,31 @@ Item {
         function init() { studio.calls = []; studio.stutter = { phase: "off" }; studio.gameLimit = { choice: "auto", next: "own", target: "" }; root.went = "" }
         function item(n) { const i = findChild(root, n); verify(i, n); return i }
         function test_a_struggling_game_is_explained_and_gets_the_limit_as_advice() {
-            studio.stutter = { phase: "rough", cause: "gpuShared", perMinute: 34, gameFps: 34.6, targetFps: 60, shownFps: 68, since: 40, samePc: true, gpu: 97, gpuGame: 41, gpuSelf: 52, gpuOther: 3, auto: true, trying: "priority", done: [{ step: "faster", kept: true }], uneven: 20, cpu: 30 }
+            studio.stutter = { phase: "rough", cause: "gpuShared", perMinute: 34, gameFps: 34.6, targetFps: 60, shownFps: 68, since: 40, samePc: true, gpu: 97, gpuGame: 41, gpuSelf: 52, gpuOther: 3, test: { phase: "trying", step: "priority", progress: .4, left: 60, tried: [{ step: "faster", helped: true }] }, uneven: 20, cpu: 30 }
             wait(50)
             verify(item("stutter-line").text.indexOf("34") >= 0)
             verify(item("stutter-why").visible); verify(item("stutter-trying").visible); verify(item("stutter-graph").visible)
             const go = item("stutter-limit"); verify(go.visible)
             go.clicked(); compare(root.went, "fg")
             verify(panel.width <= 400); verify(panel.implicitHeight > 200)
+        }
+        function test_the_correction_is_a_test_that_waits_for_apply() {
+            const live = t => ({ phase: "rough", cause: "gpuShared", perMinute: 34, gameFps: 25, targetFps: 30, shownFps: 40, since: 9, test: t })
+            studio.stutter = live({ phase: "idle" }); wait(20)
+            compare(studio.calls.length, 0)
+            verify(!findChild(root, "stutter-auto")); verify(!item("stutter-apply").visible); verify(!item("stutter-progress").visible)
+            item("stutter-test").clicked(); compare(studio.calls, [["start"]])
+            studio.stutter = live({ phase: "baseline", step: "none", progress: .1, left: 80, tried: [] }); wait(20)
+            verify(item("stutter-trying").text.indexOf("80") >= 0); verify(item("stutter-progress").visible)
+            item("stutter-test").clicked(); compare(studio.calls[1], ["stop"])
+            const done = { phase: "done", step: "none", progress: 1, left: 0, tried: [{ step: "equal", helped: true }, { step: "fewer", helped: false }], recommended: ["equal"], before: { perMinute: 120 }, after: { perMinute: 8 }, smooth: false, applied: false }
+            studio.stutter = live(done); wait(20)
+            verify(item("stutter-recommended").visible); verify(item("stutter-gain").text.indexOf("120") >= 0); verify(!item("stutter-nothing").visible)
+            const apply = item("stutter-apply"); verify(apply.visible && apply.enabled); compare(studio.calls.length, 2)
+            apply.clicked(); compare(studio.calls[2], ["apply"])
+            studio.stutter = live(Object.assign({}, done, { applied: true })); wait(20); verify(!apply.enabled)
+            studio.stutter = live(Object.assign({}, done, { recommended: [] })); wait(20)
+            verify(item("stutter-nothing").visible); verify(!apply.visible)
         }
         function test_a_smooth_game_gets_no_advice() {
             studio.stutter = { phase: "smooth", cause: "none", perMinute: 0, gameFps: 30, targetFps: 30, shownFps: 60 }

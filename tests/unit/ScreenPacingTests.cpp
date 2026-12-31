@@ -31,6 +31,8 @@ static size_t kept(double fps, double limit, double wobble, int count) {
 int main() {
     check(kept(30.5, 30, 8, 900) >= 898, "a 30.5 FPS game at a 30 limit loses nothing");
     check(kept(60.3, 60, 4, 900) >= 895, "a 60.3 FPS game at a 60 limit loses nothing");
+    check(kept(35, 30, 4, 900) >= 895, "a 35 FPS game at a 30 limit keeps its own rhythm");
+    { const auto n = kept(45, 30, 0, 900); check(n >= 585 && n <= 640, "a 45 FPS game is still thinned to 30"); }
     { const auto n = kept(60, 30, 3, 900); check(n >= 440 && n <= 465, "a 60 FPS program is halved by a 30 limit"); }
     { const auto n = kept(165, 60, 0, 1650); check(n >= 590 && n <= 620, "a 165 FPS program is thinned to 60"); }
     for (const double fps : {30.0, 41.0, 60.0}) {

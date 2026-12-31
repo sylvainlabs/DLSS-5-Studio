@@ -1509,6 +1509,26 @@ VPage {
                                 onPicked: id => studio.setPreference("gpuPriority", id)
                             }
                         }
+                        // The same setting as Multiplier hold > Custom in the Frame Gen tab.
+                        VRow {
+                            objectName: "set-perf-threshold"
+                            label: qsTr("性能阈值")
+                            hintBelow: true
+                            hint: qsTr("一组补帧的常用耗时占可用时间的比例超过此值就降低倍率。数值越高，3X / 4X 保持得越久，但更容易卡顿；越低，越早降到 2X。默认 90%。")
+                            VSlider {
+                                objectName: "set-perf-threshold-percent"
+                                implicitWidth: 160
+                                from: 60; to: 110; stepSize: 1
+                                readonly property int mode: Number(studio.preferences.fgKeepMode ?? 1)
+                                value: mode === 3 ? Number(studio.preferences.fgKeepPercent ?? 90) : mode === 1 ? 90 : 100
+                                valueFromModel: true
+                                resettable: true; defaultValue: 90
+                                onMoved: v => {
+                                    studio.setPreference("fgKeepPercent", Math.round(v))
+                                    if (mode !== 3) studio.setPreference("fgKeepMode", 3)
+                                }
+                            }
+                        }
                         VRow {
                             objectName: "set-nvidia-power-profile"
                             label: qsTr("NVIDIA 最高性能电源配置")

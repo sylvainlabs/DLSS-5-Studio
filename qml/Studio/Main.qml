@@ -511,6 +511,7 @@ Window {
                 controllerPanelOpen: controllerPanel.opened
                 overlay: root.quickPanelShown && root.page === "pro"
                 onRequestFullscreen: root.toggleFullscreen()
+                onRequestGameMode: root.startGameMode()
                 onRequestPage: p => root.goPage(p)
                 confirmHost: dialogs
                 onRequestDialog: key => dialogs.open(key)
@@ -667,6 +668,7 @@ Window {
         width: root.videoAreaWidth
         controllerPanelAvailable: root.controllerEntryAvailable
         controllerPanelOpen: controllerPanel.opened
+        onRequestGameMode: root.startGameMode()
         onRequestControllerPanel: root.toggleControllerPanel()
         // The node page is the professional mode's node view.
         currentPage: root.page === "node" ? "pro" : root.page === "pro" && root.simpleShown ? "simple" : root.page
@@ -798,6 +800,7 @@ Window {
     // 游戏模式 (屏幕捕获 → 游戏模式): fullscreen on the captured monitor (or the
     // monitor of the captured window); the bridge then makes the picture click-through
     // so the program underneath keeps the keyboard, mouse and gamepad.
+    function startGameMode() { if (studio.startGameMode()) enterGameFullscreen() }
     function enterGameFullscreen() {
         const i = studio.gameModeScreenIndex()
         const screens = Qt.application.screens

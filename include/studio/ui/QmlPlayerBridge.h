@@ -41,6 +41,7 @@
 
 class QQmlEngine;
 class QJsonObject;
+namespace studio::diagnostics { enum class StutterStep : unsigned; }
 namespace studio::ui {
 
 class MoonlightModel;
@@ -1016,6 +1017,8 @@ public:
     Q_INVOKABLE bool applyCaptureAutoAdapt(const QString& key, int colorSpace, int contentRate);
     Q_INVOKABLE bool setScreenOption(const QString& key, const QVariant& value);
     Q_INVOKABLE bool startScreenCapture(bool cropPreview = false);
+    // The live screen capture goes on in game mode (opened again when it was not one).
+    Q_INVOKABLE bool startGameMode();
     // Looks whether the chosen window or monitor shows HDR; screenOptions follows.
     Q_INVOKABLE void checkScreenRange();
     Q_INVOKABLE void setScreenPreview(bool on);
@@ -1673,8 +1676,10 @@ public:
     Q_INVOKABLE void openRivaTuner();                                // starts it, or opens its download page
     Q_INVOKABLE void setGameLimitMethod(const QString& method);       // auto | riva | own
     Q_INVOKABLE QVariantList stutterHistory(int seconds) const; // oldest first, one entry a second
-    Q_INVOKABLE void setStutterAuto(bool on);
-    Q_INVOKABLE void retryStutterFix();
+    // The stutter test: changes things only while it runs, puts them back and recommends.
+    Q_INVOKABLE bool startStutterTest();
+    Q_INVOKABLE void stopStutterTest();
+    Q_INVOKABLE bool applyStutterTest();
     // Why the two chosen presets cannot be mixed gradually; empty when they can.
     QString dayNightObstacle() const;
     Q_INVOKABLE bool setDayNightOption(const QString& key, const QVariant& value);
@@ -2083,7 +2088,8 @@ private:
     void tickStutter();
     void tickGameLimit();
     QString limitMethod() const;
-    void undoStutterStep();
+    void undoStutterStep(bool all = false);
+    bool applyStutterStep(diagnostics::StutterStep step);
     void tickLastPictures();
     void noteLiveSource(const QVariantMap& source);
     void pruneLastPictures(bool keepLastSource = true);
@@ -2098,6 +2104,7 @@ private:
     // Value edit of one group; a change of the chain's validity notifies everything.
     void emitParameterChanged(void (QmlPlayerBridge::*group)(), bool wasValid);
     void updateGameMode();
+    bool openScreenCapture(bool cropPreview, bool gameMode);
     void updateGameGeometry();
     // Game mode's keyboard hook gets the current panel, exit, screenshot, record and replay keys.
     void applyGameHotkeys();

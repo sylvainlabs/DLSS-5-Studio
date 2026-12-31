@@ -24,6 +24,7 @@ VPage {
     signal requestPage(string page)
     signal requestDialog(string key)
     signal requestFullscreen()
+    signal requestGameMode()
     signal requestGuide()
     signal requestDiagnostics()
     signal requestSettingsSection(string sec)
@@ -511,6 +512,17 @@ VPage {
                     switchDialog.open()
                 }
             }
+            // The running screen capture goes on in game mode, without leaving it first.
+            VButton {
+                objectName: "pro-game-mode"
+                visible: studio.sourceKind === "screen" && studio.running === true
+                iconName: "max"
+                text: head.compactActions ? "" : qsTr("游戏模式")
+                icon: head.compactActions
+                tip: qsTr("游戏模式")
+                Accessible.name: tip
+                onClicked: root.requestGameMode()
+            }
             VButton {
                 id: screenshotButton
                 objectName: "pro-screenshot"
@@ -749,7 +761,9 @@ VPage {
     property real stableExpandedMetersHeight: 176
     Timer {
         id: metersShrinkTimer
-        interval: 600
+        // Every change of height resizes the picture, a visible hitch. Rows come and go with
+        // the settings (a test tries one every few seconds): give room back only once it is calm.
+        interval: 30000
         onTriggered: {
             if (root.rawExpandedMetersHeight < root.stableExpandedMetersHeight)
                 root.stableExpandedMetersHeight = root.rawExpandedMetersHeight

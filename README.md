@@ -14,7 +14,7 @@ DLSS 5 Studio takes the picture of your game while it runs, redraws it on the gr
 
 <p align="center">
   <img src="docs/images/studio/before-after.jpg" alt="The same frame of a game without and with DLSS 5 Studio" width="100%">
-  <br><sub>Same frame, default preset. Resident Evil Requiem, © Capcom.</sub>
+  <br><sub>Same frame, three NR layers. Resident Evil Requiem, © Capcom.</sub>
 </p>
 
 What changes most is the light and the skin. It goes from barely visible to way too much, so start low.
@@ -59,7 +59,7 @@ Three of them look like a console menu. You can change at any time in the settin
 | One preset for bright scenes, one for dark ones | | **New** |
 | Simple mode | | **New** |
 | Eco mode | | **New** |
-| Live stutter report with automatic corrections | | **New** |
+| Live stutter report, with a test that recommends settings | | **New** |
 | FPS limit for the game | | **New** |
 | Added lag, live and in colour | | **New** |
 
@@ -110,7 +110,7 @@ You can also give it two presets, one for bright scenes and one for dark ones, a
 
 ## Stutters
 
-The pro mode has a Smoothness tab. It says live whether it stutters, how often per minute and what causes it: the game, the graphics card being full, the screen or another program. After that the app tries one correction at a time, measures for 20 seconds and only keeps it if it's better. A game that loads its map will still have a small hitch, I can't change that.
+The pro mode has a Smoothness tab. It says live whether it stutters, how often per minute and what causes it: the game, the graphics card being full, the screen or another program. Press **Start test** and keep playing: the app tries one setting at a time for about 20 seconds, puts everything back, then shows what helped. Nothing changes until you press **Apply**. For steady motion, limit the game itself (RivaTuner or the built-in limiter) and leave the capture limit on **Follow**. A game that loads its map will still have a small hitch, I can't change that.
 
 ## Your console or another PC
 

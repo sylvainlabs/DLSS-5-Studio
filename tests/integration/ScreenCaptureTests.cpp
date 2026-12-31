@@ -2,6 +2,7 @@
 #include <mmdeviceapi.h>
 #include "studio/source/ScreenCaptureSource.h"
 #include "studio/source/VirtualDesktop.h"
+#include "studio/diagnostics/StutterMonitor.h"
 #include "studio/gfx/D3D12DeviceContext.h"
 #include "studio/gfx/CommandSlotRing.h"
 #include "studio/pipeline/EnhanceGraph.h"
@@ -269,6 +270,7 @@ int wmain(int argc,wchar_t** argv){
      check(source::ScreenCaptureOptions::parse(game.uri(),back)&&back.centerWindow&&back.hdrWindow,"centred window URI round trip");}
     source::SourceOpenDesc desc;desc.path=options.uri();desc.d3d12Device=ctx.device();desc.d3d12Queue=ctx.directQueue();source::ScreenCaptureSource source;
     bool opened=source.open(desc);check(opened,"WGC open");if(!opened){std::wcerr<<source.status()<<std::endl;return 5;}
+    check(diagnostics::stutterMonitor().gameProcess==process.dwProcessId,"the captured program is known as soon as the capture opens");
     pipeline::FramePacket p;const AVFrame* f=nullptr;bool frame=next(source,p,&f);check(frame,"WGC first real frame");if(!frame)return 6;
     if(argc==6&&std::wstring_view(argv[1])==L"--record-crop"){
         const unsigned width=unsigned(_wtoi(argv[2])),height=unsigned(_wtoi(argv[3]));

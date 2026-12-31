@@ -44,6 +44,12 @@ Item {
                 verify(Math.abs(middle - box.height / 2) <= 1.5, middle + " of " + box.height)
             }
         }
+        function test_the_limit_stays_while_a_game_is_captured() {
+            host.dialog = "screen"; wait(300)
+            const box = findChild(dlg, "game-limit"); verify(box)
+            for (const live of [false, true]) { studio.running = live; wait(20); verify(box.visible, "running " + live) }
+            studio.running = false
+        }
         function test_the_hdr_switch_follows_what_was_found() {
             host.dialog = "screen"; wait(300)
             const hdr = findChild(dlg, "screen-hdr-window")

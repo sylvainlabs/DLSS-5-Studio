@@ -155,6 +155,21 @@ Item {
             wait(30)
         }
 
+        function test_stage_rows_that_come_and_go_do_not_resize_the_picture() {
+            const few = backend.stageTimings, many = []
+            for (let i = 0; i < 18; ++i) many.push({ label: "NR " + i, ms: 1, fraction: 0.03, measured: true, p95: 1, color: "#3ddc84" })
+            page.syncExpandedMetersHeight(true)
+            const before = page.videoViewport.height
+            backend.stageTimings = many
+            tryVerify(() => page.videoViewport.height < before)
+            const height = page.videoViewport.height
+            for (let i = 0; i < 3; ++i) {
+                backend.stageTimings = few; wait(800); compare(page.videoViewport.height, height)
+                backend.stageTimings = many; wait(50); compare(page.videoViewport.height, height)
+            }
+            backend.stageTimings = few; wait(20); page.syncExpandedMetersHeight(true)
+            compare(page.videoViewport.height, before)
+        }
         function test_signal_tracks_current_input_and_preview() {
             const format = findChild(page, "pro-input-format")
             const audio = findChild(page, "pro-audio-format")

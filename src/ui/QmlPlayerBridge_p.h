@@ -4,7 +4,7 @@
 #include "studio/media/FFmpegDeinterlacer.h"
 #include "studio/remoteplay/GyroToStick.h"
 #include "PerfDiagnosticsSystem.h"
-#include "studio/diagnostics/StutterFix.h"
+#include "studio/diagnostics/StutterTest.h"
 #include "studio/ui/GameLimiter.h"
 #include "studio/ui/DayNightPolicy.h"
 #include "studio/ui/QmlPlayerBridge.h"
@@ -404,7 +404,8 @@ struct QmlPlayerBridge::Impl {
     QString initialPageOverride;
     QString currentPage;
     std::wstring captureDevice;
-    QString screenTarget;
+    QString screenTarget, screenLiveTarget;  // chosen in the picker, last captured
+    source::ScreenTargetKind screenLiveKind = source::ScreenTargetKind::Window;
     bool screenCropPreview = false;
     QString remotePlayHost, remotePlayPin;
 
@@ -527,17 +528,18 @@ struct QmlPlayerBridge::Impl {
     QString pendingScreenshot;
     DayNightPolicy dayNight;
     diagnostics::StutterReport stutter;
-    diagnostics::StutterFix stutterFix;
+    diagnostics::StutterTest stutterTest;
     perfdiag::LoadSampler loadSampler;
     std::shared_ptr<limiter::Service> limiter = std::make_shared<limiter::Service>();
     QVariantMap limit;             // {fps, program, method, error}: what is in force, or why not
     bool limitBusy = false, limitRestored = false;
     unsigned limitIdle = 0, limitPid = 0;
     QString limitProgram, limitAntiCheat;
-    QVariantList stutterDone;      // [{step, kept}], oldest first
     uint64_t stutterSession = 0;
     unsigned stutterTicks = 0;
-    int stutterWas = 0;            // the value the running step replaced
+    struct StutterChange { diagnostics::StutterStep step; int was = 0, set = 0; bool automatic = false; };
+    std::vector<StutterChange> stutterChanges; // what the running test has in force, oldest first
+    bool stutterApplied = false;               // its recommendation was taken over
     int dayNightApplied = -1; // step 0-25 of the last applied mix, -1 none
     bool dayNightHold = false;
     double dayNightShown = -1;

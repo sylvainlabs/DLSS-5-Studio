@@ -11102,21 +11102,6 @@
    "pl": "Rząd dużych kwadratów, prosto i czytelnie"
   },
   {
-   "zh": "一次只试一项，测量 20 秒，有效才保留，否则恢复原样。画质设置不会改动。",
-   "src": "qml/ProStutterPanel.qml",
-   "zh-TW": "一次只試一項，測量 20 秒，有效才保留，否則恢復原樣。畫質設定不會變動。",
-   "en": "Tries one thing at a time and measures for 20 s: kept if it helps, undone if not. Picture settings are left alone.",
-   "ja": "一つずつ試して 20 秒測定し、効果があれば維持、なければ元に戻します。画質設定は変更しません。",
-   "ko": "한 번에 하나씩 시도하고 20초간 측정해 효과가 있으면 유지하고 없으면 되돌립니다. 화질 설정은 바꾸지 않습니다.",
-   "es": "Prueba una cosa cada vez y mide 20 s: si ayuda se queda, si no se deshace. No toca los ajustes de imagen.",
-   "fr": "Essaie une chose à la fois et mesure 20 s : gardée si ça aide, annulée sinon. Les réglages d'image ne bougent pas.",
-   "de": "Probiert eins nach dem anderen und misst 20 s: hilft es, bleibt es, sonst wird es zurückgenommen. Bildeinstellungen bleiben unverändert.",
-   "pt-BR": "Testa uma coisa por vez e mede por 20 s: se ajudar fica, senão é desfeita. Não mexe nos ajustes de imagem.",
-   "ru": "Пробует по одному шагу и измеряет 20 с: помогло — остаётся, нет — отменяется. Настройки картинки не меняются.",
-   "tr": "Her seferinde tek şey dener, 20 sn ölçer: işe yararsa kalır, yaramazsa geri alınır. Görüntü ayarlarına dokunmaz.",
-   "pl": "Sprawdza jedną rzecz naraz i mierzy przez 20 s: jeśli pomaga, zostaje, jeśli nie, jest cofana. Ustawienia obrazu się nie zmieniają."
-  },
-  {
    "zh": "一组补帧的常用耗时占可用时间的比例超过此值就降低倍率。数值越高，3X / 4X 保持得越久，但更容易卡顿；越低，越早降到 2X。默认 90%。",
    "src": "qml/NodePage.qml",
    "zh-TW": "一組補幀的常用耗時佔可用時間的比例超過此值就降低倍率。數值越高，3X / 4X 保持得越久，但更容易卡頓；越低，越早降到 2X。預設 90%。",
@@ -16847,6 +16832,21 @@
    "pl": "Zmodyfikowane: od najstarszych"
   },
   {
+   "zh": "修正卡顿",
+   "src": "qml/ProStutterPanel.qml",
+   "zh-TW": "修正卡頓",
+   "en": "Fix stutters",
+   "ja": "カクつきを直す",
+   "ko": "끊김 수정",
+   "es": "Corregir los tirones",
+   "fr": "Corriger les saccades",
+   "de": "Ruckler beheben",
+   "pt-BR": "Corrigir engasgos",
+   "ru": "Исправить рывки",
+   "tr": "Takılmaları düzelt",
+   "pl": "Napraw zacięcia"
+  },
+  {
    "zh": "修补边缘",
    "src": "qml/AutoTunePanel.qml",
    "zh-TW": "修補邊緣",
@@ -20551,6 +20551,21 @@
    "ru": "Исключить из всех эффектов",
    "tr": "Tüm efektlerden hariç tut",
    "pl": "Wyklucz ze wszystkich efektów"
+  },
+  {
+   "zh": "剩余约 %1 秒",
+   "src": "qml/ProStutterPanel.qml",
+   "zh-TW": "剩餘約 %1 秒",
+   "en": "about %1 s left",
+   "ja": "残り約 %1 秒",
+   "ko": "약 %1초 남음",
+   "es": "quedan unos %1 s",
+   "fr": "encore environ %1 s",
+   "de": "noch etwa %1 s",
+   "pt-BR": "faltam cerca de %1 s",
+   "ru": "осталось около %1 с",
+   "tr": "yaklaşık %1 sn kaldı",
+   "pl": "zostało około %1 s"
   },
   {
    "zh": "剪贴板或配方内容为空",
@@ -27394,21 +27409,6 @@
    "pl": "Jak wybrać format przechwytywania?"
   },
   {
-   "zh": "如果要开启 DLSS5（NR），建议帧率设置 60，减少 DLSS5 需要处理的画面量，减轻负担",
-   "src": "qml/ScreenSourceDialog.qml",
-   "zh-TW": "如果要開啟 DLSS5（NR），建議幀率設定 60，減少 DLSS5 需要處理的畫面量，減輕負擔",
-   "en": "If you turn on DLSS5 (NR), set the frame rate limit to 60: DLSS5 then has fewer frames to process and less load",
-   "ja": "DLSS5（NR）を使う場合はフレームレート上限を 60 にしてください。DLSS5 が処理するフレームが減り、負荷が軽くなります",
-   "ko": "DLSS5(NR)를 켜면 프레임률을 60으로 제한합니다. 처리할 프레임 수를 줄여 부하를 낮춥니다.",
-   "es": "Si enciende el DLSS5 (NR), establece el límite de velocidad del fotograma a 60: DLSS5 entonces tiene menos marcos para procesar y menos carga",
-   "fr": "Si vous activez DLSS5 (NR), fixez la limite de vitesse de l'image à 60 : DLSS5 a alors moins d'images à traiter et moins de charge",
-   "de": "Wenn Sie DLSS5 (NR) einschalten, setzen Sie das Frame-Rate-Limit auf 60: DLSS5 hat dann weniger Frames zu verarbeiten und weniger laden",
-   "pt-BR": "Se você ligar o DLSS5 (NR), defina o limite da taxa de quadros em 60: DLSS5 então tem menos quadros para processar e menos carga",
-   "ru": "Если вы включаете DLSS5 (NR), установите ограничение частоты кадров до 60: DLSS5, тогда будет меньше кадров для обработки и меньше нагрузки.",
-   "tr": "DLSS5'i (NR) açarsanız kare hızı sınırını 60 yapın: DLSS5'in işleyeceği kare azalır, yük düşer",
-   "pl": "Jeśli włączysz DLSS5 (NR), ustaw limit liczby klatek na 60: DLSS5 będzie miał wtedy mniej klatek do przetworzenia i mniejsze obciążenie"
-  },
-  {
    "zh": "如果设备提供 60 FPS，优先选它。59.94 FPS 也是常见的近 60 档。游戏本身跑 30 FPS，也可以按 60 FPS 采集。",
    "src": "qml/OnboardingGuide.qml",
    "zh-TW": "如果裝置支援 60 FPS，優先選它。59.94 FPS 也是常見的近 60 幀選項。即使遊戲本身只有 30 FPS，也可以用 60 FPS 擷取。",
@@ -34189,6 +34189,21 @@
    "pl": "Porady"
   },
   {
+   "zh": "建议保持「跟随」，改用上方的「限制游戏帧率」（RivaTuner 或内置）：每一帧都会用上，画面更流畅。这里的上限会丢弃画面，只适合无法限制的游戏。",
+   "src": "qml/ScreenSourceDialog.qml",
+   "zh-TW": "建議保持「跟隨」，改為限制遊戲本身的影格率（RivaTuner 或內建）：每一格都會用上，畫面更流暢。這裡的上限會丟棄畫面，只適合無法限制的遊戲。",
+   "en": "Keep \"Follow\" and limit the game itself instead, with RivaTuner or the built-in limiter: every frame is used and motion is smoother. This cap throws frames away; use it only for games that cannot be limited.",
+   "ja": "「追従」のままにして、RivaTuner か内蔵の制限機能でゲーム側のフレームレートを制限するのがおすすめです。すべてのフレームが使われ、動きが滑らかになります。この上限はフレームを捨てるため、制限できないゲームだけに使ってください。",
+   "ko": "'따름'으로 두고 RivaTuner나 내장 제한 기능으로 게임 자체의 프레임을 제한하는 것이 좋습니다. 모든 프레임이 쓰여 움직임이 더 부드럽습니다. 이 상한은 프레임을 버리므로 제한할 수 없는 게임에만 쓰세요.",
+   "es": "Deja «Seguir» y limita el propio juego, con RivaTuner o el limitador integrado: se usan todos los fotogramas y el movimiento es más fluido. Este límite descarta fotogramas; úsalo solo con juegos que no se puedan limitar.",
+   "fr": "Laisse « Suivre » et limite plutôt le jeu lui-même, avec RivaTuner ou le limiteur intégré : toutes les images servent et le mouvement est plus fluide. Cette limite jette des images ; garde-la pour les jeux qu'on ne peut pas limiter.",
+   "de": "Lass „Folgen“ stehen und begrenze lieber das Spiel selbst, mit RivaTuner oder dem eingebauten Limiter: Jedes Bild wird genutzt und die Bewegung ist flüssiger. Diese Grenze verwirft Bilder; nutze sie nur für Spiele, die sich nicht begrenzen lassen.",
+   "pt-BR": "Deixe em \"Seguir\" e limite o próprio jogo, com o RivaTuner ou o limitador integrado: todos os quadros são usados e o movimento fica mais fluido. Este limite descarta quadros; use só em jogos que não podem ser limitados.",
+   "ru": "Оставьте «Следовать» и ограничьте саму игру через RivaTuner или встроенный ограничитель: используются все кадры, движение плавнее. Этот предел отбрасывает кадры; он нужен только для игр, которые нельзя ограничить.",
+   "tr": "\"İzle\" kalsın ve bunun yerine oyunun kendisini RivaTuner veya yerleşik sınırlayıcıyla sınırla: her kare kullanılır, hareket daha akıcı olur. Bu sınır kare atar; yalnızca sınırlanamayan oyunlar için kullan.",
+   "pl": "Zostaw „Podążaj” i ogranicz samą grę przez RivaTuner lub wbudowany limiter: każda klatka jest wykorzystana, a ruch płynniejszy. Ten limit odrzuca klatki; używaj go tylko w grach, których nie da się ograniczyć."
+  },
+  {
    "zh": "开",
    "src": "qml/FullscreenTimingPanel.qml",
    "zh-TW": "開",
@@ -37594,6 +37609,21 @@
    "pl": "Diagnostyka wydajności zakończyła się bez analizy; surowe dane zachowano"
   },
   {
+   "zh": "性能阈值",
+   "src": "qml/SettingsPage.qml",
+   "zh-TW": "效能閾值",
+   "en": "Performance threshold",
+   "ja": "パフォーマンスのしきい値",
+   "ko": "성능 기준",
+   "es": "Umbral de rendimiento",
+   "fr": "Seuil de performance",
+   "de": "Leistungsschwelle",
+   "pt-BR": "Limiar de desempenho",
+   "ru": "Порог производительности",
+   "tr": "Performans eşiği",
+   "pl": "Próg wydajności"
+  },
+  {
    "zh": "总体强度",
    "src": "qml/ProDisplayPanel.qml",
    "zh-TW": "總體強度",
@@ -40790,6 +40820,21 @@
    "pl": "Zalecane scenariusze (automatycznie dostrojone do Twojego GPU)"
   },
   {
+   "zh": "推荐设置",
+   "src": "qml/ProStutterPanel.qml",
+   "zh-TW": "推薦設定",
+   "en": "Recommended settings",
+   "ja": "おすすめの設定",
+   "ko": "추천 설정",
+   "es": "Ajustes recomendados",
+   "fr": "Réglages recommandés",
+   "de": "Empfohlene Einstellungen",
+   "pt-BR": "Ajustes recomendados",
+   "ru": "Рекомендуемые настройки",
+   "tr": "Önerilen ayarlar",
+   "pl": "Zalecane ustawienia"
+  },
+  {
    "zh": "描边",
    "src": "qml/SubtitleSettingsDialog.qml",
    "zh-TW": "描邊",
@@ -43204,21 +43249,6 @@
    "ru": "Неверный режим правки",
    "tr": "Geçersiz düzenleme modu",
    "pl": "Nieprawidłowy tryb edycji"
-  },
-  {
-   "zh": "无效，已恢复：%1",
-   "src": "qml/ProStutterPanel.qml",
-   "zh-TW": "無效，已恢復：%1",
-   "en": "No help, undone: %1",
-   "ja": "効果なし、元に戻しました：%1",
-   "ko": "효과 없음, 되돌림: %1",
-   "es": "Sin efecto, deshecho: %1",
-   "fr": "Sans effet, annulé : %1",
-   "de": "Keine Wirkung, zurückgenommen: %1",
-   "pt-BR": "Sem efeito, desfeito: %1",
-   "ru": "Не помогло, отменено: %1",
-   "tr": "Etkisiz, geri alındı: %1",
-   "pl": "Bez efektu, cofnięto: %1"
   },
   {
    "zh": "无法为本次导出预留唯一临时文件",
@@ -47466,6 +47496,21 @@
    "pl": "Dostępna aktualizacja"
   },
   {
+   "zh": "有帮助：%1",
+   "src": "qml/ProStutterPanel.qml",
+   "zh-TW": "有幫助：%1",
+   "en": "Helps: %1",
+   "ja": "効果あり：%1",
+   "ko": "도움 됨: %1",
+   "es": "Ayuda: %1",
+   "fr": "Efficace : %1",
+   "de": "Hilft: %1",
+   "pt-BR": "Ajuda: %1",
+   "ru": "Помогает: %1",
+   "tr": "İşe yarıyor: %1",
+   "pl": "Pomaga: %1"
+  },
+  {
    "zh": "有效目标 %1 fps",
    "src": "src/ui/bridge/Status.cpp",
    "zh-TW": "有效目標 %1 fps",
@@ -47479,21 +47524,6 @@
    "ru": "Эффективная цель %1 fps",
    "tr": "Etkin hedef %1 fps",
    "pl": "Efektywny cel %1 kl./s"
-  },
-  {
-   "zh": "有效，已保留：%1",
-   "src": "qml/ProStutterPanel.qml",
-   "zh-TW": "有效，已保留：%1",
-   "en": "It helps, kept: %1",
-   "ja": "効果あり、維持：%1",
-   "ko": "효과 있음, 유지: %1",
-   "es": "Funciona, se queda: %1",
-   "fr": "Efficace, gardé : %1",
-   "de": "Hilft, bleibt: %1",
-   "pt-BR": "Funcionou, mantido: %1",
-   "ru": "Помогло, оставлено: %1",
-   "tr": "İşe yaradı, korundu: %1",
-   "pl": "Pomaga, zostaje: %1"
   },
   {
    "zh": "有配对存档无法读取或解密，详情见日志。请使用原 Windows 账户；不要删除原件。",
@@ -52101,6 +52131,21 @@
    "pl": "pomiar"
   },
   {
+   "zh": "正在测量…",
+   "src": "qml/ProStutterPanel.qml",
+   "zh-TW": "正在測量…",
+   "en": "Measuring…",
+   "ja": "測定中…",
+   "ko": "측정 중…",
+   "es": "Midiendo…",
+   "fr": "Mesure en cours…",
+   "de": "Messung läuft…",
+   "pt-BR": "Medindo…",
+   "ru": "Измерение…",
+   "tr": "Ölçülüyor…",
+   "pl": "Pomiar…"
+  },
+  {
    "zh": "正在测量画面响应 %1% · Esc 取消",
    "src": "src/ui/StreamInputCapture.cpp",
    "zh-TW": "正在測量畫面反應 %1% · Esc 取消",
@@ -53301,6 +53346,21 @@
    "pl": "Przycięcia na minutę: %1"
   },
   {
+   "zh": "每分钟卡顿：之前 %1，之后 %2",
+   "src": "qml/ProStutterPanel.qml",
+   "zh-TW": "每分鐘卡頓：之前 %1，之後 %2",
+   "en": "Stutters a minute: %1 before, %2 after",
+   "ja": "1 分あたりのカクつき：前 %1、後 %2",
+   "ko": "분당 끊김: 전 %1, 후 %2",
+   "es": "Tirones por minuto: %1 antes, %2 después",
+   "fr": "Saccades par minute : %1 avant, %2 après",
+   "de": "Ruckler pro Minute: vorher %1, nachher %2",
+   "pt-BR": "Engasgos por minuto: %1 antes, %2 depois",
+   "ru": "Рывков в минуту: было %1, стало %2",
+   "tr": "Dakikadaki takılma: önce %1, sonra %2",
+   "pl": "Zacięcia na minutę: przed %1, po %2"
+  },
+  {
    "zh": "每帧识别 · 320 像素，最省；远处的小脸可能识别不到",
    "src": "qml/BeautyEditor.qml",
    "zh-TW": "每幀識別 · 320 像素，最省；遠處的小臉可能識別不到",
@@ -53404,6 +53464,21 @@
    "ru": "Положение по горизонтали",
    "tr": "Yatay konum",
    "pl": "Położenie poziome"
+  },
+  {
+   "zh": "没有一项明显有效，设置保持原样。请看下面的建议。",
+   "src": "qml/ProStutterPanel.qml",
+   "zh-TW": "沒有一項明顯有效，設定保持原樣。請看下面的建議。",
+   "en": "Nothing helped clearly, so your settings stay as they were. See the advice below.",
+   "ja": "はっきり効果のある項目はなく、設定は元のままです。下のアドバイスを見てください。",
+   "ko": "뚜렷한 효과가 있는 항목이 없어 설정은 그대로입니다. 아래 조언을 확인하세요.",
+   "es": "Nada ayudó con claridad: tus ajustes quedan como estaban. Mira los consejos de abajo.",
+   "fr": "Rien n'a vraiment aidé : tes réglages restent comme avant. Regarde les conseils plus bas.",
+   "de": "Nichts hat deutlich geholfen, deine Einstellungen bleiben wie zuvor. Siehe die Tipps unten.",
+   "pt-BR": "Nada ajudou de forma clara: seus ajustes ficam como estavam. Veja os conselhos abaixo.",
+   "ru": "Ничего явно не помогло, настройки остались прежними. Смотрите советы ниже.",
+   "tr": "Hiçbiri belirgin şekilde yardımcı olmadı, ayarların aynı kaldı. Aşağıdaki önerilere bak.",
+   "pl": "Nic wyraźnie nie pomogło, ustawienia pozostają bez zmian. Zobacz porady poniżej."
   },
   {
    "zh": "没有中键时打开。左键拖动空白处平移，Ctrl+左键拖动或 Alt 加方向键也可以。",
@@ -53554,6 +53629,21 @@
    "ru": "Видеокодер недоступен",
    "tr": "Kullanılabilir video kodlayıcı yok",
    "pl": "Brak dostępnego kodera wideo"
+  },
+  {
+   "zh": "没有帮助：%1",
+   "src": "qml/ProStutterPanel.qml",
+   "zh-TW": "沒有幫助：%1",
+   "en": "No help: %1",
+   "ja": "効果なし：%1",
+   "ko": "도움 안 됨: %1",
+   "es": "No ayuda: %1",
+   "fr": "Sans effet : %1",
+   "de": "Hilft nicht: %1",
+   "pt-BR": "Não ajuda: %1",
+   "ru": "Не помогает: %1",
+   "tr": "İşe yaramıyor: %1",
+   "pl": "Nie pomaga: %1"
   },
   {
    "zh": "没有录到画面，未保存文件",
@@ -54997,7 +55087,7 @@
   },
   {
    "zh": "游戏模式",
-   "src": "qml/ScreenSourceDialog.qml",
+   "src": "qml/ProPage.qml",
    "zh-TW": "遊戲模式",
    "en": "Game mode",
    "ja": "ゲームモード",
@@ -57124,6 +57214,21 @@
    "ru": "Изменился размер кадра или HDR режим; запись продолжается в новом файле",
    "tr": "Kare boyutu ya da HDR modu değişti; kayıt yeni bir dosyada devam ediyor",
    "pl": "Zmienił się rozmiar klatki lub tryb HDR; nagrywanie jest kontynuowane w nowym pliku"
+  },
+  {
+   "zh": "画面已经流畅，无需修改。",
+   "src": "qml/ProStutterPanel.qml",
+   "zh-TW": "畫面已經流暢，無需修改。",
+   "en": "Already smooth: nothing to change.",
+   "ja": "すでに滑らかです。変更は不要です。",
+   "ko": "이미 부드럽습니다. 바꿀 것이 없습니다.",
+   "es": "Ya va fluido: no hay nada que cambiar.",
+   "fr": "C'est déjà fluide : rien à changer.",
+   "de": "Läuft schon flüssig: nichts zu ändern.",
+   "pt-BR": "Já está fluido: nada a mudar.",
+   "ru": "Уже плавно: менять нечего.",
+   "tr": "Zaten akıcı: değiştirilecek bir şey yok.",
+   "pl": "Już jest płynnie: nic do zmiany."
   },
   {
    "zh": "画面已经渲染好，DLSS SR 能发挥的空间有限。NVIDIA 显卡先试 **RTX 视频超分 · 标准 · 中**，开销不大。",
@@ -62856,21 +62961,6 @@
    "pl": "Automatyczne oszacowanie: dotyczy wejścia na żywo z karty przechwytującej / PS5"
   },
   {
-   "zh": "自动修正卡顿",
-   "src": "qml/ProStutterPanel.qml",
-   "zh-TW": "自動修正卡頓",
-   "en": "Fix stutters automatically",
-   "ja": "カクつきを自動で修正",
-   "ko": "끊김 자동 수정",
-   "es": "Corregir tirones automáticamente",
-   "fr": "Corriger les saccades automatiquement",
-   "de": "Ruckler automatisch beheben",
-   "pt-BR": "Corrigir engasgos automaticamente",
-   "ru": "Исправлять рывки автоматически",
-   "tr": "Takılmaları otomatik düzelt",
-   "pl": "Naprawiaj przycięcia automatycznie"
-  },
-  {
    "zh": "自动去除",
    "src": "src/ui/bridge/Chain.cpp",
    "zh-TW": "自動去除",
@@ -68359,6 +68449,21 @@
    "ru": "Сначала сохраните хотя бы один пресет",
    "tr": "Önce en az bir ön ayar kaydet",
    "pl": "Najpierw zapisz co najmniej jeden preset"
+  },
+  {
+   "zh": "请先停止录制，再进入游戏模式",
+   "src": "src/ui/bridge/Capture.cpp",
+   "zh-TW": "請先停止錄製，再進入遊戲模式",
+   "en": "Stop the recording before you start game mode",
+   "ja": "録画を止めてからゲームモードを始めてください",
+   "ko": "녹화를 멈춘 뒤 게임 모드를 시작하세요",
+   "es": "Detén la grabación antes de iniciar el modo juego",
+   "fr": "Arrête l'enregistrement avant de lancer le mode jeu",
+   "de": "Beende die Aufnahme, bevor du den Spielmodus startest",
+   "pt-BR": "Pare a gravação antes de iniciar o modo jogo",
+   "ru": "Остановите запись, прежде чем включать игровой режим",
+   "tr": "Oyun modunu başlatmadan önce kaydı durdur",
+   "pl": "Zatrzymaj nagrywanie przed włączeniem trybu gry"
   },
   {
    "zh": "请先切换到要保存的编辑模式",
@@ -74179,6 +74284,21 @@
    "ru": "прогрессивный",
    "tr": "Aşamalı",
    "pl": "Progresywny"
+  },
+  {
+   "zh": "逐项测试并测量，结束后全部恢复原样，再给出推荐设置。测试期间请继续玩。画质设置不会改动。",
+   "src": "qml/ProStutterPanel.qml",
+   "zh-TW": "逐項測試並測量，結束後全部恢復原樣，再給出推薦設定。測試期間請繼續玩。畫質設定不會變動。",
+   "en": "Tries and measures one thing after the other, puts everything back, then recommends settings. Keep playing during the test. Picture settings are left alone.",
+   "ja": "1 つずつ試して測定し、すべて元に戻してからおすすめの設定を示します。テスト中はそのままプレイしてください。画質の設定は変わりません。",
+   "ko": "하나씩 시험하고 측정한 뒤 모두 되돌리고 추천 설정을 알려 줍니다. 테스트 중에는 계속 플레이하세요. 화질 설정은 바뀌지 않습니다.",
+   "es": "Prueba y mide una cosa tras otra, lo deja todo como estaba y luego recomienda ajustes. Sigue jugando durante la prueba. Los ajustes de imagen no cambian.",
+   "fr": "Essaie et mesure une chose après l'autre, remet tout comme avant, puis recommande des réglages. Continue à jouer pendant le test. Les réglages d'image ne bougent pas.",
+   "de": "Probiert und misst eins nach dem anderen, stellt alles zurück und empfiehlt dann Einstellungen. Spiel während des Tests weiter. Bildeinstellungen bleiben unverändert.",
+   "pt-BR": "Testa e mede uma coisa por vez, deixa tudo como estava e depois recomenda ajustes. Continue jogando durante o teste. Os ajustes de imagem não mudam.",
+   "ru": "Проверяет и измеряет по одному пункту, возвращает всё как было и затем рекомендует настройки. Продолжайте играть во время теста. Настройки изображения не меняются.",
+   "tr": "Her seferinde bir şeyi dener ve ölçer, her şeyi geri alır, sonra ayar önerir. Test sırasında oynamaya devam et. Görüntü ayarları değişmez.",
+   "pl": "Sprawdza i mierzy po jednej rzeczy, przywraca wszystko, a potem poleca ustawienia. Graj dalej podczas testu. Ustawienia obrazu się nie zmieniają."
   },
   {
    "zh": "通常是输出帧率与屏幕刷新率不成整数倍造成的拍频：让输出帧率等于刷新率或其整数分之一，或开启可变刷新。",

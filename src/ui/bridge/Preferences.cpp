@@ -207,8 +207,8 @@ QString QmlPlayerBridge::nvidiaPowerProfileMode() const {
 }
 void QmlPlayerBridge::applyAutomaticGpuPriority() {
     if (gpuPriorityMode() != QLatin1String("auto")) return;
-    const auto step = impl_->stutterFix.trying(); // Stutter.cpp is measuring another one
-    if (step == diagnostics::StutterStep::GpuPriority || step == diagnostics::StutterStep::GpuEqual) return;
+    for (const auto& c : impl_->stutterChanges) // the stutter test is measuring another one
+        if (c.step == diagnostics::StutterStep::GpuPriority || c.step == diagnostics::StutterStep::GpuEqual) return;
     const auto target = automaticGpuPriority(impl_->presentation.fullscreen, impl_->liveKind == QLatin1String("screen"));
     const auto current = gfx::gpuPriorityStatus();
     if (current.requested == target && current.automatic) return;

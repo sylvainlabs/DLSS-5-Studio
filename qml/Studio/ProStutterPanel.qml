@@ -1,4 +1,4 @@
-// 流畅: the live stutter analysis, the automatic correction and what helps.
+// 流畅: the live stutter analysis, a test that ends in a recommendation, and what helps.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -117,33 +117,82 @@ ColumnLayout {
         }
     }
 
+    // Nothing here changes by itself: the test puts everything back and only Apply keeps something.
     VGroup {
+        id: fix
+        readonly property var test: panel.state.test || ({ phase: "idle" })
+        readonly property bool running: test.phase === "baseline" || test.phase === "trying"
+        readonly property bool done: test.phase === "done"
+        readonly property var recommended: test.recommended || []
         VRow {
-            label: qsTr("自动修正卡顿")
-            hint: qsTr("一次只试一项，测量 20 秒，有效才保留，否则恢复原样。画质设置不会改动。")
-            VSwitch { objectName: "stutter-auto"; checked: panel.state.auto !== false; onToggled: on => studio.setStutterAuto(on) }
+            label: qsTr("修正卡顿")
+            hint: qsTr("逐项测试并测量，结束后全部恢复原样，再给出推荐设置。测试期间请继续玩。画质设置不会改动。")
+            VButton {
+                objectName: "stutter-test"
+                primary: !fix.running && !(fix.done && fix.recommended.length > 0)
+                enabled: panel.live
+                text: fix.running ? qsTr("停止测试") : fix.done ? qsTr("重新测试") : qsTr("开始测试")
+                onClicked: { if (fix.running) studio.stopStutterTest(); else studio.startStutterTest() }
+            }
+        }
+        Rectangle {
+            objectName: "stutter-progress"
+            visible: fix.running
+            Layout.fillWidth: true
+            Layout.topMargin: 4; Layout.bottomMargin: 4
+            implicitHeight: 5; radius: 3
+            color: Theme.tint(0.09)
+            Rectangle { width: parent.width * Math.max(0, Math.min(1, Number(fix.test.progress) || 0)); height: parent.height; radius: 3; color: Theme.accent }
         }
         Note {
             objectName: "stutter-trying"
-            visible: !!panel.state.trying && panel.state.trying !== "none"
-            text: qsTr("正在测试：%1").arg(words.steps[panel.state.trying] || "")
+            visible: fix.running
+            text: (fix.test.phase === "baseline" || !words.steps[fix.test.step] ? qsTr("正在测量…") : qsTr("正在测试：%1").arg(words.steps[fix.test.step]))
+                  + " · " + qsTr("剩余约 %1 秒").arg(Math.round(Number(fix.test.left) || 0))
             color: Theme.accent
             bottomPadding: 8
         }
         Repeater {
-            model: panel.state.done || []
+            model: fix.running || fix.done ? fix.test.tried || [] : []
             Note {
                 required property var modelData
-                text: (modelData.kept ? qsTr("有效，已保留：%1") : qsTr("无效，已恢复：%1")).arg(words.steps[modelData.step] || "")
-                color: modelData.kept ? Theme.ok : Theme.t2
-                bottomPadding: 6
+                text: (modelData.helped ? qsTr("有帮助：%1") : qsTr("没有帮助：%1")).arg(words.steps[modelData.step] || "")
+                color: modelData.helped ? Theme.ok : Theme.t3
+                bottomPadding: 4
             }
         }
+        Note {
+            objectName: "stutter-nothing"
+            visible: fix.done && fix.recommended.length === 0
+            text: fix.test.smooth ? qsTr("画面已经流畅，无需修改。") : qsTr("没有一项明显有效，设置保持原样。请看下面的建议。")
+            bottomPadding: 10
+        }
+        Text {
+            visible: fix.done && fix.recommended.length > 0
+            Layout.topMargin: 6
+            text: qsTr("推荐设置")
+            color: Theme.t1; font.family: Theme.fontUi; font.pixelSize: Theme.fsBody; font.weight: Font.DemiBold
+        }
+        Note {
+            objectName: "stutter-recommended"
+            visible: fix.done && fix.recommended.length > 0
+            text: fix.recommended.map(id => "•  " + (words.steps[id] || id)).join("\n")
+            color: Theme.t1
+        }
+        Note {
+            objectName: "stutter-gain"
+            visible: fix.done && fix.recommended.length > 0 && !!fix.test.before && !!fix.test.after
+            text: visible ? qsTr("每分钟卡顿：之前 %1，之后 %2").arg(Math.round(fix.test.before.perMinute)).arg(Math.round(fix.test.after.perMinute)) : ""
+        }
         VButton {
-            objectName: "stutter-retry"
-            visible: !!panel.state.exhausted || (panel.state.done || []).length > 0
-            text: qsTr("重新测试")
-            onClicked: studio.retryStutterFix()
+            objectName: "stutter-apply"
+            visible: fix.done && fix.recommended.length > 0
+            Layout.topMargin: 6
+            Layout.bottomMargin: 10
+            primary: true
+            enabled: !fix.test.applied
+            text: fix.test.applied ? qsTr("已应用") : qsTr("应用")
+            onClicked: studio.applyStutterTest()
         }
     }
 

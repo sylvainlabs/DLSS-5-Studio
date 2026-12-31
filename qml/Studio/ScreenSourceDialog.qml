@@ -133,11 +133,11 @@ DialogLayer {
             }
         }
     }
-    // While something is being captured the limit belongs to that game (the frame generation tab).
+    // While a game is being captured the limit is that game's; the rows name it.
     DialogSection { visible: limitGroup.visible; text: qsTr("限制游戏帧率") }
     DialogGroup {
         id: limitGroup
-        visible: screenDialog.o.kind === 0 && studio.running !== true && studio.screenTargetId.length > 0
+        visible: screenDialog.o.kind === 0 && studio.screenTargetId.length > 0
         GameLimitRows { Layout.fillWidth: true }
     }
     DialogSection { text: qsTr("采集") }
@@ -155,9 +155,7 @@ DialogLayer {
         }
         VRow {
             label: qsTr("帧率上限")
-            hint: qsTr("如果要开启 DLSS5（NR），建议帧率设置 60，减少 DLSS5 需要处理的画面量，减轻负担")
-            hintColor: Theme.err
-            hintBelow: true
+            hint: qsTr("建议保持「跟随」，改用上方的「限制游戏帧率」（RivaTuner 或内置）：每一帧都会用上，画面更流畅。这里的上限会丢弃画面，只适合无法限制的游戏。")
             VSeg {
                 options: [{ id: "0", label: qsTr("跟随") }, { id: "1", label: "30" }, { id: "2", label: "60" }, { id: "3", label: "120" }, { id: "4", label: "144" }, { id: "5", label: "240" }]
                 current: String(screenDialog.o.fps)

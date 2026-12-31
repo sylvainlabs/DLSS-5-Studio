@@ -33,6 +33,7 @@ Item {
     property bool controllerPanelAvailable: false
     property bool controllerPanelOpen: false
     signal requestControllerPanel()
+    signal requestGameMode()
 
     property bool opened: false
     // Mirrors st.dockPinned in the design: pinned stays open regardless of hover.
@@ -301,6 +302,15 @@ Item {
                 TapHandler { id: pillTap; gesturePolicy: TapHandler.WithinBounds; onTapped: dockRoot.requestTogglePill() }
             }
 
+            ControllerPanelButton {
+                objectName: "dock-game-mode"
+                visible: studio.sourceKind === "screen" && studio.running === true && studio.gameInputActive !== true
+                icon: true
+                iconName: "max"
+                ghost: true
+                tip: qsTr("游戏模式")
+                onClicked: dockRoot.requestGameMode()
+            }
             ControllerPanelButton {
                 objectName: "controller-panel-dock"
                 visible: dockRoot.controllerPanelAvailable

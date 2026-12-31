@@ -12,6 +12,8 @@ Item {
         property bool exportRunning: false
         property bool running: true
         property bool captureRecovering: false
+        property string sourceKind: ""
+        property bool gameInputActive: false
     }
 
     // Underlying control positioned directly behind TopDock's open capsule (y: 8..52).
@@ -47,6 +49,8 @@ Item {
         property int minimizeCount: 0
         onRequestPage: p => lastPage = p
         onRequestMinimize: minimizeCount++
+        property int gameCount: 0
+        onRequestGameMode: gameCount++
     }
 
     TestCase {
@@ -74,6 +78,14 @@ Item {
                 if (dock.lastPage && seen.indexOf(dock.lastPage) < 0) seen.push(dock.lastPage)
             }
             compare(seen.slice(0, 4).join(), "home,min,simple,pro")
+        }
+        function test_game_mode_starts_from_a_running_screen_capture() {
+            const b = findChild(dock, "dock-game-mode"); verify(b); verify(!b.visible)
+            studio.sourceKind = "capture"; verify(!b.visible)
+            studio.sourceKind = "screen"; wait(300); verify(b.visible)
+            mouseClick(b); compare(dock.gameCount, 1)
+            studio.gameInputActive = true; verify(!b.visible)
+            studio.gameInputActive = false; studio.sourceKind = ""
         }
         function test_clicking_dock_buttons_does_not_leak_underneath() {
             // Wait for spring animation if any (test env typically instant or fast).
