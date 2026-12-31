@@ -194,10 +194,11 @@ Item {
             tune.wishes = {}
             const looks = tune.guideCandidates()
             compare(looks.map(c => c.kind).slice(0, 4).join(), "reference,natural,pushed,photo")
-            verify(looks.length > 5); verify(looks.slice(4).every(c => c.wish === "more" && !(c.amount >= 1)))
+            verify(looks.length > 5); verify(looks.slice(6).every(c => c.wish === "more" && !(c.amount >= 1)))
+            compare(looks.slice(4, 6).map(c => c.kind + c.eco).join(), "naturaltrue,pushedtrue")
             compare(new Set(looks.map(c => c.name)).size, looks.length)
             tune.wishes = { bold: true }
-            verify(tune.guideCandidates().slice(1).filter(c => c.wish !== "more").every(c => c.kind === "level" && c.amount > 0.5))
+            verify(tune.guideCandidates().slice(1).filter(c => c.wish !== "more" && !c.eco).every(c => c.kind === "level" && c.amount > 0.5))
             tune.wishes = before
         }
         function test_guide_keeps_one_look_per_wish_first() {
@@ -211,6 +212,25 @@ Item {
             compare(tune.pickGuideLooks(all).map(x => x.name).join(), "asked,best,good")
             const many = []; for (let i = 0; i < 12; ++i) many.push(r("m" + i, "more", 40 - i))
             compare(tune.pickGuideLooks(many).length, 8)
+        }
+        function test_eco_mode_is_proposed_and_given_back() {
+            const r = (name, wish, score) => ({ name: name, wish: wish, kind: "photo", eco: wish === "eco", pass: true, score: score })
+            const many = [r("eco", "eco", -5)]; for (let i = 0; i < 12; ++i) many.push(r("m" + i, "more", 40 - i))
+            const kept = tune.pickGuideLooks(many)
+            compare(kept.length, 8); compare(kept[7].name, "eco") // measured like the others, always shown when it holds
+            verify(tune.buildRenderCandidates().some(c => c.eco))
+            const key = e => { const before = tune.mode; tune.mode = "guide"; const k = tune.costKey({ kind: "guide", eco: e, set: {} }); tune.mode = before; return k }
+            verify(key(true) !== key(false)) // lighter: never takes the frame rate of the full model
+            studio.setPreference("ecoMode", false); studio.ecoActive = false
+            tune.setEco(true); compare(studio.preferences.ecoMode, true); studio.ecoActive = true
+            tune.applyRender({ kind: "reference", set: {} }); compare(studio.preferences.ecoMode, false); studio.ecoActive = false
+            studio.nrEnabled = true
+            for (const state of ["default", "none"]) {
+                studio.ecoState = state
+                verify(!tune.guideCandidates().some(c => c.eco)); verify(!tune.buildRenderCandidates().some(c => c.eco))
+                tune.setEco(true); compare(studio.preferences.ecoMode, false)
+            }
+            studio.ecoState = "choice"
         }
         function test_only_setups_that_hold_are_listed() {
             const r = (name, pass, fps) => ({ name: name, wish: "photo", kind: "guide", pass: pass, fps: fps, target: 120, gpu: 80, score: 1, badges: [], shot: null })

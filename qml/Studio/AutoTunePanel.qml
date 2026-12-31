@@ -152,7 +152,7 @@ ColumnLayout {
     // The looks behind the ticked wishes, in the order of the list; none ticked: the three plain ones.
     function guideCandidates() {
         const list = [], all = buildRenderCandidates(), w = wishes
-        const take = (wish, test) => { for (const c of all) if (test(c)) list.push(Object.assign({}, c, { wish: wish })) }
+        const take = (wish, test) => { for (const c of all) if (!c.eco && test(c)) list.push(Object.assign({}, c, { wish: wish })) }
         const none = !pictureWishes.some(x => w[x.id] === true)
         if (w.natural || none) take("natural", c => c.kind === "natural")
         if (none) take("pushed", c => c.kind === "pushed")
@@ -160,6 +160,8 @@ ColumnLayout {
         if (w.faces) take("faces", c => c.kind === "region" && c.scope === 2)
         if (w.scene) take("scene", c => c.kind === "region" && c.scope === 0)
         if (w.bold) take("bold", c => c.kind === "level" && c.amount > 0.5)
+        // The first two once more with the lighter model: for a full card, or a quieter one.
+        if (ecoOffered) for (const c of list.slice(0, 2)) list.push(ecoOf(c))
         // More to choose from: the other looks, without the extreme ones nobody asked for.
         const same = c => list.some(x => x.name === c.name)
         take("more", c => !same(c) && (Search.looks.some(l => l.kind === c.kind) || c.kind === "region" || (c.kind === "level" && c.amount < 1)))
@@ -177,10 +179,11 @@ ColumnLayout {
     function pickGuideLooks(all) {
         const shown = all.filter(r => r.pass && r.kind !== "reference")
         const top = shown.reduce((a, b) => Math.max(a, b.score || 0), 0)
-        const usable = shown.filter(r => r.wish !== "more" || (r.score > 0 && r.score > top - 30))
+        const eco = shown.filter(r => r.wish === "eco")
+        const usable = shown.filter(r => r.wish !== "eco").filter(r => r.wish !== "more" || (r.score > 0 && r.score > top - 30))
         const first = usable.filter((r, i) => r.wish !== "more" && usable.findIndex(x => x.wish === r.wish) === i)
         const asked = usable.filter(r => r.wish !== "more" && first.indexOf(r) < 0)
-        return first.concat(asked, usable.filter(r => r.wish === "more").sort((a, b) => b.score - a.score)).slice(0, 8)
+        return first.concat(asked, usable.filter(r => r.wish === "more").sort((a, b) => b.score - a.score)).slice(0, 8 - eco.length).concat(eco)
     }
     property string guideLimit: "" // why the goal is lower than the wanted rate
     function startGuide() {
@@ -236,7 +239,7 @@ ColumnLayout {
     }
     function applyLook(look, set) {
         presetApplied = true // starts from the saved settings again
-        applyRender({ kind: look.kind, set: set, scope: look.scope, amount: look.amount, name: look.name })
+        applyRender({ kind: look.kind, eco: look.eco, set: set, scope: look.scope, amount: look.amount, name: look.name })
     }
     function applyGuide(c) {
         applyLook(c.look, c.set)
@@ -711,6 +714,7 @@ ColumnLayout {
         const list = [{ name: qsTr("无 NR（对照）"), kind: "reference", set: {} },
                       { name: qsTr("当前设置"), kind: "current", set: {} }]
         for (const l of Search.looks) list.push({ name: lookName(l.kind), kind: l.kind, set: l.start })
+        if (ecoOffered) list.push(ecoOf(list[list.length - 1]))
         Search.ladder.forEach((amount, i) => list.push({ name: [qsTr("照片级（最强）"), qsTr("略微夸张"), qsTr("最大夸张"), qsTr("极限")][i], kind: "level", amount: amount,
                                                          set: Search.exaggerate(Search.look("photo").start, amount) }))
         // One part of the picture goes far, the other stays close to the game.
@@ -761,7 +765,7 @@ ColumnLayout {
             const best = {}
             for (const s of searches) best[s.kind] = s.best
             candidates = candidates.map(c => c.kind === "combo" ? Object.assign({}, c, { set: best.pushed })
-                                           : c.kind === "level" || c.kind === "region" ? Object.assign({}, c, { set: Search.exaggerate(best.photo, c.amount) }) : best[c.kind] ? { name: c.name, kind: c.kind, wish: c.wish, set: best[c.kind] } : c)
+                                           : c.kind === "level" || c.kind === "region" ? Object.assign({}, c, { set: Search.exaggerate(best.photo, c.amount) }) : best[c.kind] ? { name: c.name, kind: c.kind, wish: c.wish, eco: c.eco === true, set: best[c.kind] } : c)
             if (guide === 1 && wishes.light) candidates = candidates.map(c => c.kind === "reference" ? c : Object.assign({}, c, { set: Object.assign({}, c.set, { sizePercent: 80 }) }))
             nextStep()
             return
@@ -774,7 +778,23 @@ ColumnLayout {
         searchTried += 1
         nextTrial()
     }
+    // 节能模式: model B instead of the RTX 50 one. A choice on RTX 50 cards only, the others
+    // already use it. It is a setting of the app and not of the presets.
+    readonly property bool ecoOffered: studio.ecoState === "choice" && !ownEco
+    property bool ownEco: false
+    function ecoOf(c) { return Object.assign({}, c, { eco: true, wish: "eco", name: c.name + " · " + qsTr("节能模式") }) }
+    function setEco(on) { if (studio.ecoState === "choice" && (studio.ecoActive === true) !== on) studio.setPreference("ecoMode", on) }
+    // A preset cannot switch the mode on, so it gets the lighter model itself.
+    function keepEcoInPreset(r) {
+        if (!r.eco) return
+        for (const l of studio.nrLayers) {
+            studio.setNrLayerParameter(l.index, "runtime", 2)
+            if (!l.residualStack) studio.setNrLayerParameter(l.index, "performance", 1)
+        }
+        setEco(ownEco)
+    }
     function applyRender(c) {
+        setEco(c.eco === true || ownEco)
         // A preset may have replaced the whole chain: start again from the user's own.
         if (presetApplied) { applyBackup(); presetApplied = false }
         if (c.kind === "reference") { studio.nrEnabled = false; return }
@@ -872,7 +892,7 @@ ColumnLayout {
     // Measures extra proposals after the first run, against the same reference picture.
     function runMore(list) {
         if (!sourceReady || phase !== "done" || !saveBackup()) return
-        candidates = results.map(r => ({ name: r.name, kind: r.kind, set: r.set })).concat(list)
+        candidates = results.map(r => ({ name: r.name, kind: r.kind, eco: r.eco, set: r.set })).concat(list)
         phase = "running"
         current = results.length - 1
         nextStep()
@@ -883,6 +903,7 @@ ColumnLayout {
     function saveBackup() {
         if (backupName) { applyBackup(); presetApplied = false; return true }
         backupName = backupPrefix + " " + Qt.formatDateTime(new Date(), "MMdd-hhmmss")
+        ownEco = studio.ecoState === "choice" && studio.ecoActive === true
         if (studio.savePresetAs(backupName, 31, studio.nodeMode === 1)) return true
         runNote = qsTr("无法先保存当前设置，测试没有开始"); backupName = ""
         return false
@@ -922,7 +943,7 @@ ColumnLayout {
         if ((guide === 1 && !lastShot) || aim === "pair") { finishStep(false); return }
         if (kind === "lighter") return // the same picture is the point
         if (!lastShot || kind === "current" || kind === "preset" || kind === "assistant") return
-        const twin = results.find(r => r.pass && r.shot && r.kind !== "reference" && Search.alike(r.shot, shot, studio.renderTuneDrift(r.shot.preview, shot.preview)))
+        const twin = candidates[current].eco ? null : results.find(r => r.pass && r.shot && r.kind !== "reference" && Search.alike(r.shot, shot, studio.renderTuneDrift(r.shot.preview, shot.preview)))
         if (!twin) { if (guide === 1) finishStep(false); else reuse(); return }
         droppedAlike += 1
         candidates = candidates.filter((c, i) => i !== current)
@@ -979,7 +1000,7 @@ ColumnLayout {
     }
     property int fitSize: 100
     function applyCandidate(c) {
-        if ((mode === "render" || mode === "guide") && fitSize < (c.set && c.set.sizePercent ? c.set.sizePercent : 0)) {
+        if ((mode === "render" || mode === "guide") && !c.eco && fitSize < (c.set && c.set.sizePercent ? c.set.sizePercent : 0)) {
             const list = candidates.slice()
             list[current] = c = Object.assign({}, c, { set: Object.assign({}, c.set, { sizePercent: fitSize }, fitSize < 80 ? { performance: 1 } : {}) })
             candidates = list
@@ -1048,7 +1069,7 @@ ColumnLayout {
     function costKey(c) {
         if ((mode !== "render" && mode !== "guide") || deep || c.kind === "reference" || c.kind === "preset" || c.kind === "current") return ""
         const s = c.set || {}
-        return JSON.stringify([c.kind === "region" || (c.look && c.look.kind === "region") ? 1 : 0, c.runtime || 0, c.layers || 0, !!c.residual,
+        return JSON.stringify([c.eco ? 1 : 0, c.kind === "region" || (c.look && c.look.kind === "region") ? 1 : 0, c.runtime || 0, c.layers || 0, !!c.residual,
                                s.sizePercent || 0, s.performance ? 1 : 0, s.correctionEnabled ? 1 : 0])
     }
     property var reused: null
@@ -1064,7 +1085,7 @@ ColumnLayout {
     function finishStep(skipped) {
         if (phase !== "running" || current < 0 || current >= candidates.length) return
         const c = candidates[current]
-        const r = { name: c.name, backend: c.backend, quality: c.quality, mult: c.mult, kind: c.kind || "", preset: c.preset || "", reduced: !!c.reduced, fg: c.fg, preferred: c.preferred === true, runtime: c.runtime, layers: c.layers, residual: c.residual, set: c.set || {}, shot: c.look ? c.look.shot : lastShot, look: c.look, wish: c.wish, scope: c.scope, amount: c.amount, userSkipped: !!skipped, overload: aborting }
+        const r = { name: c.name, eco: c.eco === true, backend: c.backend, quality: c.quality, mult: c.mult, kind: c.kind || "", preset: c.preset || "", reduced: !!c.reduced, fg: c.fg, preferred: c.preferred === true, runtime: c.runtime, layers: c.layers, residual: c.residual, set: c.set || {}, shot: c.look ? c.look.shot : lastShot, look: c.look, wish: c.wish, scope: c.scope, amount: c.amount, userSkipped: !!skipped, overload: aborting }
         const known = reused || (firstSample && lastSample ? measured(c) : null)
         reused = null
         if (known) {
@@ -1086,7 +1107,7 @@ ColumnLayout {
             return
         }
         // What had to shrink once is where the next looks start: not every size again.
-        if ((mode === "render" || mode === "guide") && r.pass && c.set && c.set.sizePercent) fitSize = Math.max(80, Math.min(fitSize, c.set.sizePercent))
+        if ((mode === "render" || mode === "guide") && r.pass && !c.eco && c.set && c.set.sizePercent) fitSize = Math.max(80, Math.min(fitSize, c.set.sizePercent))
         const all = results.slice()
         all.push(r)
         results = all
@@ -1108,6 +1129,7 @@ ColumnLayout {
     }
     function finishRun() {
         // The saved settings stay until the dialog closes, so 恢复原设置 works after 应用.
+        setEco(ownEco)
         applyBackup()
         presetApplied = false
         // Labels: load from the measured GPU, and one 推荐 / 最高帧率 / 最省电 each.
@@ -1150,7 +1172,7 @@ ColumnLayout {
         if (p) studio.deletePreset(p.index)
         backupName = ""
     }
-    function restore() { applyBackup(); if ((mode === "fps" || mode === "guide") && ownFg) { if (phase === "running") studio.vfgAutoRegulate = ownRegulate; applyFg(ownFg); ownFg = null } presetApplied = false; dropBackup() }
+    function restore() { if (backupName) setEco(ownEco); applyBackup(); if ((mode === "fps" || mode === "guide") && ownFg) { if (phase === "running") studio.vfgAutoRegulate = ownRegulate; applyFg(ownFg); ownFg = null } presetApplied = false; dropBackup() }
     function stop(note) {
         restore()
         if (guide > 0) { guide = 0; mode = "guide"; results = [] }
@@ -1186,6 +1208,7 @@ ColumnLayout {
     function overwriteWith(r, name) {
         const p = replaceablePresets.find(x => x.name === name)
         applyResult(r)
+        keepEcoInPreset(r)
         // 1: the effect chain, which holds the tested picture settings.
         if (p && studio.overwritePreset(p.index, p.contents | 1)) runNote = qsTr("已用当前设置覆盖预设「%1」").arg(name)
         else runNote = qsTr("覆盖预设失败")
@@ -1198,6 +1221,7 @@ ColumnLayout {
             return
         }
         applyResult(r)
+        keepEcoInPreset(r)
         const wanted = aim === "improve" ? (studio.presets.some(p => p.name === ownPreset) ? ownPreset.slice(0, 22) + " · " : "") + r.name.slice(0, 22)
                      : mode === "render" ? r.name.slice(0, 34) + (timeOfDay === "day" ? " · " + qsTr("明亮场景") : timeOfDay === "night" ? " · " + qsTr("黑暗场景") : "")
                      : mode === "guide" ? r.name.slice(0, 44)
