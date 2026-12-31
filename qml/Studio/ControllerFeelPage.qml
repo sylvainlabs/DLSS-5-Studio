@@ -695,7 +695,7 @@ ColumnLayout {
         VRow {
             id: nativeXboxRow
             visible: page.xbox
-            label: qsTr("Xbox 原生键鼠（实验）")
+            label: qsTr("Xbox 原生键鼠")
             hint: qsTr("向 Xbox 发送键鼠报告（仅 V1 传输引擎支持；V2 增强版或主机／游戏不接受时自动保持虚拟手柄输入）。")
             hintBelow: true
             enabled: page.input !== null

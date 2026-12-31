@@ -11,7 +11,7 @@ DialogLayer {
     property bool chooseForCapture: false
     title: chooseForCapture ? qsTr("Xbox 手柄控制") : qsTr("Xbox 串流")
     sub: chooseForCapture ? qsTr("选择用于采集卡手柄控制的 Xbox 主机")
-        : qsTr("串流你自己的 Xbox 主机 · 非官方实验功能 · 增强与调色沿用软件自己的处理链")
+        : qsTr("串流你自己的 Xbox 主机 · 非官方功能 · 增强与调色沿用软件自己的处理链")
     dialogWidth: 680
     // Shown under the header (DialogLayer), always in view.
     status: xbDialog.st.status || ""

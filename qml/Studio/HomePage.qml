@@ -155,7 +155,7 @@ VPage {
                     case "capture": return studio.hasCaptureSession ? studio.captureSessionSummary.split(" · ")[0] : qsTr("HDMI 采集设备")
                     case "ps5": return qsTr("PSN 远程 / 局域网")
                     case "moonlight": return studio.moonlight && studio.moonlight.state.lastLabel ? studio.moonlight.state.lastLabel : qsTr("Sunshine 主机")
-                    case "xbox": return studio.xbox && studio.xbox.state.lastLabel ? studio.xbox.state.lastLabel : qsTr("账号登录 · 实验")
+                    case "xbox": return studio.xbox && studio.xbox.state.lastLabel ? studio.xbox.state.lastLabel : qsTr("账号登录")
                     default: return qsTr("窗口或显示器")
                     }
                 }

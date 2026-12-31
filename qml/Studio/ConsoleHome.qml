@@ -29,7 +29,7 @@ Item {
         { act: "file", title: qsTr("打开视频"), sub: qsTr("MP4 · MKV · 图片") },
         { act: "capture", title: qsTr("采集卡"), sub: qsTr("HDMI 采集设备") },
         { act: "ps5", title: qsTr("PS5 / PS4 串流"), sub: qsTr("PSN 远程 / 局域网") },
-        { act: "xbox", title: qsTr("Xbox 串流"), sub: qsTr("账号登录 · 实验") },
+        { act: "xbox", title: qsTr("Xbox 串流"), sub: qsTr("账号登录") },
         { act: "moonlight", title: qsTr("PC 串流"), sub: qsTr("Sunshine 主机") },
         { act: "network", title: qsTr("播放地址…"), sub: "" },
         { act: "playlist", title: qsTr("播放列表 · 导入文件夹"), sub: "" },
