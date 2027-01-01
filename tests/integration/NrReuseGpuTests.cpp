@@ -187,6 +187,50 @@ int main()
         std::cout << "mismatch worstError=" << worst << std::endl;
         check("content that does not match shows the source unchanged", steps && worst < 1e-3);
     }
+    // --- background uncovered by something that went away: the change of what is like it around ---
+    {
+        auto wall = [&](bool object, float lift, std::vector<float>& px) {
+            px.assign(size_t(W) * H * 4, 1.f);
+            for (unsigned y = 0; y < H; ++y)
+                for (unsigned x = 0; x < W; ++x) {
+                    const bool dark = object && x >= 24 && x < 36 && y >= 16 && y < 28;
+                    // A lit strip gives the picture its contrast, as in a game.
+                    for (unsigned c = 0; c < 3; ++c) px[(size_t(y) * W + x) * 4 + c] = dark ? 0.02f : (x < 12 ? 0.8f : 0.3f) + lift;
+                }
+        };
+        std::vector<float> key, changed, in, result;
+        wall(true, 0.f, key); wall(true, 0.05f, changed); wall(false, 0.f, in);
+        const bool steps = fill(source.Get(), W, H, 4, key) && fill(output.Get(), W, H, 4, changed) &&
+                run([&](auto* list) { pass.store(list, states); }) && fill(flow.Get(), FW, FH, 2, constantFlow(0, 0)) &&
+                fill(source.Get(), W, H, 4, in) &&
+                run([&](auto* list) { pass.compose(list, states, false); pass.reuse(list, states, {}); }) &&
+                read(output.Get(), W, H, 4, result);
+        const float uncovered = steps ? at(result, 30, 22) - at(in, 30, 22) : 0, wallChange = steps ? at(result, 50, 22) - at(in, 50, 22) : 0;
+        std::cout << "uncovered=" << uncovered << " wall=" << wallChange << std::endl;
+        check("uncovered background takes the change of the same surface around it", steps && std::abs(wallChange - 0.05f) < 0.005f && uncovered > 0.03f && uncovered < 0.052f);
+    }
+    // --- a cut between two dark shots: many pixels match by chance, none may keep a change ---
+    {
+        auto shot = [&](bool second, float lift, std::vector<float>& px) {
+            px.assign(size_t(W) * H * 4, 1.f);
+            for (unsigned y = 0; y < H; ++y)
+                for (unsigned x = 0; x < W; ++x) {
+                    const bool lit = second ? x > 44 || (y > 34 && x < 14) : x < 22 && y < 30;
+                    for (unsigned c = 0; c < 3; ++c) px[(size_t(y) * W + x) * 4 + c] = (lit ? 0.2f : 0.01f) + lift;
+                }
+        };
+        std::vector<float> key, changed, in, result;
+        shot(false, 0.f, key); shot(false, 0.05f, changed); shot(true, 0.f, in);
+        const bool steps = fill(source.Get(), W, H, 4, key) && fill(output.Get(), W, H, 4, changed) &&
+                run([&](auto* list) { pass.store(list, states); }) && fill(flow.Get(), FW, FH, 2, constantFlow(0, 0)) &&
+                fill(source.Get(), W, H, 4, in) &&
+                run([&](auto* list) { pass.compose(list, states, false); pass.reuse(list, states, {}); }) &&
+                read(output.Get(), W, H, 4, result);
+        double worst = 0;
+        for (size_t i = 0; steps && i < result.size(); ++i) worst = std::max(worst, double(std::abs(result[i] - in[i])));
+        std::cout << "cut worstError=" << worst << std::endl;
+        check("a cut leaves no ghost of the shot before", steps && worst < 1e-3);
+    }
     // --- motion outputs ---------------------------------------------------------
     {
         std::vector<float> flowValues = constantFlow(-1.5f, 0.75f), motion, target;

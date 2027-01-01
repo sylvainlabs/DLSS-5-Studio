@@ -189,6 +189,7 @@ QString QmlPlayerBridge::nrAutoStatus() const {
 // NR inference reuse: what the running preview graph actually does. Nothing
 // while the mode is off or nothing plays; a reason when the mode is on but
 // this chain cannot reuse (EnhanceGraph::nrReuseIneligibility, ASCII).
+bool QmlPlayerBridge::captureRelief() const { return impl_->snapshot.captureRelief; }
 bool QmlPlayerBridge::nrReuseActive() const { return impl_->snapshot.nrReuseActive; }
 QString QmlPlayerBridge::nrReuseStatus() const {
     const auto& s=impl_->snapshot;
@@ -718,6 +719,7 @@ void QmlPlayerBridge::stopPlayback() {
     impl_->openingSource = false;
     impl_->openingSessionId = 0;
     impl_->engine.stop();
+    endGameLimit();
     stopPs5Control();
 }
 void QmlPlayerBridge::seekTo(double seconds) {

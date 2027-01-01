@@ -7,6 +7,7 @@
 #include <mutex>
 #include <string>
 #include <thread>
+#include <unordered_map>
 #include "studio/diagnostics/DiagnosticEvent.h"
 #include "studio/diagnostics/FrameTrace.h"
 
@@ -41,6 +42,10 @@ public:
     // fresh file is started. 0 disables either check; off unless called, so worker
     // and test logs keep appending.
     void setRotation(uint64_t startBytes, uint64_t runningBytes);
+    // The counters written about once a second fill nine tenths of the log. Keeps one line in
+    // that many seconds per kind; what was left out is written just before the next error, so
+    // the seconds that led to it stay readable. 0: every line (default).
+    void setTelemetryInterval(unsigned seconds);
     void closeFile();
     void setConsoleEnabled(bool enabled);
     // Enable before realtime producers start. Output I/O then belongs to a
@@ -63,6 +68,7 @@ public:
     std::pair<size_t,uint64_t> frameTraceSize();
 
 private:
+    bool holdTelemetry(const char* component,const std::string& message,std::string& line); // caller holds mutex_
     void shutdown();
     bool rotateLocked(const char* reason);
     void writeSink(LogLevel level, const std::string& line);
@@ -86,6 +92,9 @@ private:
     size_t bufferedLogBytes_=0;
     std::wstring path_;
     uint64_t fileBytes_=0,rotateAtOpen_=0,rotateWhileRunning_=0,nextRotation_=0;
+    uint64_t telemetryMs_=0;
+    std::unordered_map<std::string,uint64_t> telemetryAt_;
+    std::deque<std::string> telemetryHeld_;
     diagnostics::DiagnosticHistory diagnostics_;std::string latestProblem_;
 };
 

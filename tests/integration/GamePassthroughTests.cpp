@@ -79,7 +79,32 @@ void quickWindowSequence(HWND target){
     game.onEvent={};game.apply(GameInputMode::Off);host.hide();
 }
 }
+// Needs no input and no display: runs on a desktop of its own, away from the user's.
+int zOrder(int argc,char** argv){
+    HDESK desk=CreateDesktopW(L"StudioZOrderTest",nullptr,nullptr,0,GENERIC_ALL,nullptr);
+    if(!desk||!SetThreadDesktop(desk)){std::cout<<"FAIL own desktop "<<GetLastError()<<std::endl;return 1;}
+    QGuiApplication app(argc,argv);
+    WNDCLASSW wc{};wc.lpfnWndProc=DefWindowProcW;wc.hInstance=GetModuleHandleW(nullptr);wc.lpszClassName=L"Studio.ZOrderTest";RegisterClassW(&wc);
+    auto make=[&](int w,int h){return CreateWindowExW(0,wc.lpszClassName,L"z",WS_POPUP|WS_VISIBLE,0,0,w,h,nullptr,nullptr,wc.hInstance,nullptr);};
+    const HWND target=make(640,360),picture=make(640,360);
+    auto above=[](HWND a,HWND b){for(HWND w=GetWindow(b,GW_HWNDPREV);w;w=GetWindow(w,GW_HWNDPREV))if(w==a)return true;return false;};
+    auto raiseGame=[&]{SetWindowPos(target,HWND_TOPMOST,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE);};
+    GamePassthrough game;game.attach(picture);
+    game.setTarget(target,MonitorFromWindow(target,MONITOR_DEFAULTTONEAREST),false);
+    raiseGame();check(above(target,picture),"a topmost game starts above the picture");
+    game.apply(GameInputMode::Through);
+    check(game.mode()==GameInputMode::Through&&above(picture,target),"entering game mode puts the picture above a topmost game");
+    raiseGame();check(above(target,picture),"the game comes back on top");
+    game.heartbeat();check(above(picture,target),"and the next beat puts the picture back");
+    ShowWindow(target,SW_HIDE);raiseGame();game.heartbeat();
+    check(above(target,picture),"a hidden game window is left alone");
+    game.apply(GameInputMode::Off);raiseGame();game.heartbeat();
+    check(!(GetWindowLongPtrW(picture,GWL_EXSTYLE)&WS_EX_TOPMOST),"outside game mode nothing is raised");
+    DestroyWindow(picture);DestroyWindow(target);
+    std::cout<<"z-order failures="<<failures<<std::endl;return failures?1:0;
+}
 int main(int argc,char** argv){
+    if(argc>1&&std::string(argv[1])=="--z-order")return zOrder(argc,argv);
     QQuickWindow::setGraphicsApi(QSGRendererInterface::Software);
     QGuiApplication app(argc,argv);
     check(gameKey(QKeySequence("Home"))==GameKey{VK_HOME,0},"default panel maps to Home");

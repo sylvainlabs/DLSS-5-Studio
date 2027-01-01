@@ -484,7 +484,7 @@ void QmlPlayerBridge::setAdaptiveZoom(int value) {
 void QmlPlayerBridge::applyAspect(bool force) {
     auto& i = *impl_;
     const bool aligned=gameMode()&&i.presentation.fullscreen&&!gameScaledPreview();
-    const int mode = i.screenCropPreview ? 0 : i.screenFillActive ? 2 : i.aspectMode;
+    const int mode = i.screenCropPreview || aligned ? 0 : i.screenFillActive ? 2 : i.aspectMode;
     if (!i.videoWindow) return;
     RECT r{}; GetClientRect(i.videoWindow, &r);
     const auto e = i.snapshot.metrics.resolution.output;
@@ -754,7 +754,12 @@ bool QmlPlayerBridge::resetNrLayer(int index) {
     const engine::NrLayerSettings defaults;
     // The model and residual parameters, the size and the temporal option go
     // back to their defaults; the shared runtime and the on/off state stay.
-    node.nr.model = defaults.model; node.nr.residual = defaults.residual;
+    node.nr.model = defaults.model;
+    bool first = true;   // the first layer starts in the cinema look
+    for (uint32_t i = 0; i < c.nodeCount; ++i)
+        if (i != uint32_t(index) && c.nodes[i].type == engine::EffectType::NrEnhance && !c.nodes[i].nr.residualStack) first = false;
+    if (first) node.nr.model.style = 1;
+    node.nr.residual = defaults.residual;
     node.nr.temporal = defaults.temporal; node.nr.sizePolicy = defaults.sizePolicy;
     node.nr.stackStrength=defaults.stackStrength;node.nr.stackLimit=defaults.stackLimit;node.nr.stackDetail=defaults.stackDetail;
     if (node == before) return true;

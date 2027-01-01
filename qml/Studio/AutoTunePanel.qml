@@ -28,13 +28,14 @@ ColumnLayout {
     // --auto-tune: a review run without clicks; the results go to the log.
     property bool selfRunDone: false // the test switch starts one run, never another
     readonly property bool selfRun: typeof vyTest !== "undefined" && vyTest.autoTune === true
-    Timer { interval: 1500; repeat: true; running: dlg.selfRun && !dlg.selfRunDone && !dlg.guideOnly && dlg.shown && dlg.phase === "setup" && dlg.runNote === ""; onTriggered: { dlg.lengthIndex = 0; if (vyTest.autoTuneFps > 0) { dlg.mode = "fps"; dlg.targetFps = vyTest.autoTuneFps; dlg.startTarget() } else if (vyTest.autoTuneAim) dlg.startAim(vyTest.autoTuneAim); else if (vyTest.autoTuneGuide === true) dlg.startGuide(); else if (dlg.renderReady) { dlg.mode = "render"; dlg.startRender() } } }
+    Timer { interval: 1500; repeat: true; running: dlg.selfRun && !dlg.selfRunDone && !dlg.guideOnly && dlg.shown && dlg.phase === "setup" && dlg.runNote === ""; onTriggered: { dlg.lengthIndex = 0; if (vyTest.autoTuneFps > 0) { dlg.mode = "fps"; dlg.targetFps = vyTest.autoTuneFps; dlg.startTarget() } else if (vyTest.autoTuneAim) { const a = String(vyTest.autoTuneAim).split(":"); if (a[1]) { const w = ({}); for (const id of a[1].split(",")) w[id] = true; dlg.improving = w } dlg.startAim(a[0]) } else if (vyTest.autoTuneGuide === true) dlg.startGuide(); else if (dlg.renderReady) { dlg.mode = "render"; dlg.startRender() } } }
     function reportRun() {
         console.info("auto-tune note " + runNote)
         console.info("auto-tune sceneMoved=" + sceneMoved + " time=" + timeOfDay + " tries=" + searchTried)
-        for (const s of searches) console.info("auto-tune look " + s.kind + " score=" + Number(s.bestScore).toFixed(1) + " tried=" + s.tried + " set=" + JSON.stringify(s.best))
+        if (aim === "improve" && boost) console.info("auto-tune boost reach=" + JSON.stringify(boost.reach) + " fixed=" + boost.fixed + " stuck=" + boost.stuck.join("+") + " found=" + JSON.stringify(boost.found))
+        else for (const s of searches) console.info("auto-tune look " + s.kind + " score=" + Number(s.bestScore).toFixed(1) + " tried=" + s.tried + " set=" + JSON.stringify(s.best))
         for (const r of results) console.info("auto-tune result " + r.kind + r.name + " pass=" + r.pass + " uneven=" + Number(r.unevenPct).toFixed(1) + " stutters=" + Number(r.stuttersPerMin).toFixed(1) + " latency=" + Number(r.latency).toFixed(1) + " fps=" + Number(r.fps || 0).toFixed(1) + "/" + Number(r.target || 0).toFixed(0)
-            + " low=" + Number(r.low1 || 0).toFixed(1) + " late=" + Number(r.expiredPct || 0).toFixed(1) + " step=" + (r.stepDownSec || 0) + " gpu=" + Math.round(r.gpu || 0) + " badges=" + (r.badges || []).join("+") + " set=" + JSON.stringify(r.set) + " shot=" + JSON.stringify(r.shot))
+            + " low=" + Number(r.low1 || 0).toFixed(1) + " late=" + Number(r.expiredPct || 0).toFixed(1) + " step=" + (r.stepDownSec || 0) + " work=" + Number(r.work || 0).toFixed(2) + " gpu=" + Math.round(r.gpu || 0) + " badges=" + (r.badges || []).join("+") + " set=" + JSON.stringify(r.set) + " shot=" + JSON.stringify(r.shot))
     }
 
     // ---- state ---------------------------------------------------------
@@ -48,7 +49,7 @@ ColumnLayout {
     // The first two stop measuring a setup as soon as its result is clear.
     property int lengthIndex: 0
     readonly property var lengths: [8, 15, 30]
-    readonly property bool quick: lengthIndex === 0 || mode === "guide" || guide > 0
+    readonly property bool quick: lengthIndex === 0 || mode === "guide" || guide > 0 || aim === "improve"
     readonly property bool deep: lengthIndex === 2 && !quick
     readonly property int longest: quick ? lengths[0] : lengths[lengthIndex]
     property var candidates: []
@@ -70,6 +71,8 @@ ColumnLayout {
                                          "paceIntervals", "paceStutters", "paceTotalMs", "paceDeviationMs"]
     property int stepDownTicks: 0
     property double gpuSum: 0
+    property double workSum: 0 // time the card works on one picture, ms
+    property int workCount: 0
     property int gpuCount: 0
     property double latencySum: 0
     property int latencyCount: 0
@@ -89,14 +92,18 @@ ColumnLayout {
     readonly property string hdrBlockedReason: studio.displayHdr <= 0 ? qsTr("Windows 没有为这台显示器开启 HDR，无法使用 RTX 视频 HDR")
                                                                      : (capReason("hdr") || qsTr("当前不可用"))
 
-    property var actions: phase === "setup" && mode === "guide" ? (guidePage === 0
+    property var actions: phase === "setup" && aim === "improve" ? (guideOnly ? [{ label: qsTr("返回") }] : [])
+             .concat([{ label: qsTr("开始改进"), primary: true, icon: "sparkles", enabled: renderReady && chosenPoints.length > 0 }])
+           : phase === "setup" && mode === "guide" ? (guidePage === 0
              ? [{ label: qsTr("继续"), primary: true, enabled: sourceReady }]
              : [{ label: qsTr("返回") }, { label: qsTr("开始计算"), primary: true, icon: "sparkles", enabled: renderReady }])
            : phase === "setup" ? [{ label: qsTr("开始测试"), primary: true, icon: "play", enabled: mode === "render" ? renderReady : mode === "fps" ? sourceReady : sourceReady && anyFg }]
            : phase === "running" ? (searching ? [{ label: qsTr("停止测试") }] : [{ label: qsTr("跳过这一套") }, { label: qsTr("停止测试") }])
            : [{ label: qsTr("恢复原设置") }, { label: qsTr("关闭"), primary: true }]
     onActionTriggered: label => {
-        if (phase === "setup" && mode === "guide") {
+        if (phase === "setup" && aim === "improve") {
+            if (label === qsTr("返回")) { aim = ""; mode = "guide"; runNote = "" } else startAim("improve")
+        } else if (phase === "setup" && mode === "guide") {
             if (label === qsTr("继续")) guidePage = 1
             else if (label === qsTr("返回")) guidePage = 0
             else startGuide()
@@ -136,10 +143,16 @@ ColumnLayout {
     property var guideLooks: []
     property var guideFg: null
     property var guideBase: []
-    property var wishes: ({ natural: true, photo: true, smooth: true })
+    property var wishes: ({ natural: true, cinema: true, photo: true, smooth: true })
+    // The model's own film style with half of its colour change held back: faces keep their real
+    // colour. One light pass; the AMD model has no styles.
+    readonly property bool cinemaOffered: !studio.nrLayers.some(l => l.enabled && !l.residualStack && l.runtime === 4)
+    readonly property var cinemaSet: ({ performance: 0, sizePercent: 90, style: 1, intensity: 1, structure: 1, tone: 1, total: 1, color: 1,
+                                        correctionEnabled: 1, correctionAuto: 1, correctionAmount: 0.6 })
     function setWish(id, on) { const w = Object.assign({}, wishes); w[id] = on; wishes = w }
     readonly property var pictureWishes: [
         { id: "natural", label: qsTr("保持自然"), hint: qsTr("接近游戏原来的画面") },
+        { id: "cinema", label: qsTr("电影感"), hint: qsTr("光影更立体，肤色保持真实") },
         { id: "photo", label: qsTr("照片般真实"), hint: qsTr("细节更多，光线更真实") },
         { id: "faces", label: qsTr("更漂亮的人脸"), hint: qsTr("皮肤、眼睛和头发更细致") },
         { id: "scene", label: qsTr("更丰富的场景"), hint: qsTr("材质、墙面和植物更清晰") },
@@ -156,6 +169,7 @@ ColumnLayout {
         const none = !pictureWishes.some(x => w[x.id] === true)
         if (w.natural || none) take("natural", c => c.kind === "natural")
         if (none) take("pushed", c => c.kind === "pushed")
+        if (w.cinema) take("cinema", c => c.kind === "cinema")
         if (w.photo || none) take("photo", c => c.kind === "photo")
         if (w.faces) take("faces", c => c.kind === "region" && c.scope === 2)
         if (w.scene) take("scene", c => c.kind === "region" && c.scope === 0)
@@ -164,7 +178,7 @@ ColumnLayout {
         if (ecoOffered) for (const c of list.slice(0, 2)) list.push(ecoOf(c))
         // More to choose from: the other looks, without the extreme ones nobody asked for.
         const same = c => list.some(x => x.name === c.name)
-        take("more", c => !same(c) && (Search.looks.some(l => l.kind === c.kind) || c.kind === "region" || (c.kind === "level" && c.amount < 1)))
+        take("more", c => !same(c) && (Search.looks.some(l => l.kind === c.kind) || c.kind === "cinema" || c.kind === "region" || (c.kind === "level" && c.amount < 1)))
         return [all[0]].concat(list)
     }
     readonly property var guideKinds: {
@@ -189,7 +203,7 @@ ColumnLayout {
     function startGuide() {
         if (!renderReady) return
         aim = ""
-        mode = "render"; guide = 1; guideLooks = []; guideFg = null; ownFg = null; guideLimit = ""
+        mode = "render"; guide = 1; rungs = []; rung = null; guideFull = false; guideLooks = []; guideFg = null; ownFg = null; guideLimit = ""
         startRender()
         if (phase !== "running") { guide = 0; mode = "guide" }
     }
@@ -217,13 +231,45 @@ ColumnLayout {
             guideFinal(); return
         }
         applyLook(guideLooks[0], guideLooks[0].set)
-        beginTarget(list)
+        const steps = machineSteps(list)
+        if (steps.length > 2) { rungs = steps; rung = Target.halvingStart(steps.length); beginTarget([steps[rung.at]]) }
+        else beginTarget(list)
+    }
+    // What the machine is asked to hold, from the lightest to the heaviest; empty without VFG.
+    property var rungs: []
+    property var rung: null
+    property bool guideFull: false // smooth, but the graphics card has nothing left
+    function machineSteps(list) {
+        const vfg = list.filter(c => c.backend === "vfg" && !c.set.sizePercent)
+        if (!vfg.length || !baseLayers.length) return []
+        const top = vfg[0], low = vfg.find(c => c.quality === 0) || top, m = top.mult
+        const size = wishes.light ? 80 : Math.min(100, baseLayers[0].manualSize ? baseLayers[0].sizePercent : 100)
+        const steps = [50, 65, 80].filter(s => s < size).map(s => Object.assign({}, low, { set: s < 80 ? { sizePercent: s, performance: 1 } : { sizePercent: s }, name: targetTypeName("vfg", 0, m) + " · NR " + s + "%" }))
+        steps.push(low)
+        if (top.quality !== 0) steps.push(top)
+        return steps
+    }
+    // The run just finished decides on the next one; DLSS only when not even the lightest VFG holds.
+    function nextRung(r) {
+        const next = Target.halvingNext(rung, r, targetFps)
+        if (r.pass) targetBest = r
+        if (next >= 0) { candidates = candidates.concat([rungs[next]]); return }
+        if (rung.best >= 0) return
+        // No reserve anywhere: a VFG setup that is smooth all the same is still better than DLSS.
+        const full = results.filter(x => x.backend === "vfg" && Target.holdsFull(x, targetFps))
+        if (full.length) { guideFull = true; targetBest = full.reduce((a, b) => Target.smoothness(b, targetFps) > Target.smoothness(a, targetFps) ? b : a); return }
+        if (!candidates.some(c => c.backend === "dlss")) candidates = candidates.concat(buildTargetCandidates().filter(c => c.backend === "dlss").map(c => Object.assign({}, c, { set: rungs[0].set })))
     }
     function guideFinal() {
         guide = 3; mode = "guide"
         studio.vfgAutoRegulate = false
         baseLayers = guideBase
         fitSize = 100
+        // A machine that cannot hold the top does not try the looks that cost even more, unless asked for.
+        const heavy = l => l.wish === "more" && (l.kind === "region" || l.kind === "combo" || (l.kind === "level" && l.amount > 1))
+        const topped = !rungs.length || rung.best === rungs.length - 1
+        rungs = []
+        if (!topped && guideLooks.some(l => !heavy(l))) guideLooks = guideLooks.filter(l => !heavy(l))
         candidates = guideLooks.map(l => Object.assign({}, l, { kind: "guide", look: l, backend: guideFg.backend, quality: guideFg.quality,
             mult: guideFg.mult, fg: guideFg.fg, set: Object.assign({}, l.set, guideFg.set), name: l.name + " · " + guideGoal + " fps" }))
         results = []; current = -1
@@ -267,6 +313,8 @@ ColumnLayout {
         guide = 0; results = passing; phase = "done"; current = -1
         runNote = passing.length ? qsTr("点一个方案，画面马上切换。喜欢哪个就保存哪个。")
                                  : nothingHolds(all)
+        if (passing.some(r => r.rough)) runNote += "\n" + qsTr("画面偶尔会卡顿：原因在游戏或屏幕，不在这些设置。")
+        if (passing.length && guideFull) runNote += "\n" + qsTr("显卡已经满载：限制游戏帧率后会更稳定。")
         if (guideLimit) runNote = guideLimit + "\n" + runNote
         if (selfRun) reportRun()
     }
@@ -318,6 +366,8 @@ ColumnLayout {
     }
     function targetTypeName(backend, quality, m) { return (backend === "vfg" ? vfgName(quality) : backendName(backend)) + " · " + m + "X" }
     readonly property bool mediumLocked: !!(studio.isAdaGpu || studio.vfgAdaMediumLocked) && !(studio.vfgPerfOptimized && studio.vfgPerfOptimizedAvailable)
+    // On an NVIDIA card only VFG and DLSS are tried: VFG first, DLSS when VFG cannot do it.
+    readonly property bool nvidia: (studio.ecoState ?? "none") !== "none" && (capOk("vfg") || capOk("dlss"))
     // Stage 0: the way of generating frames, the user's own first.
     function buildTargetCandidates() {
         const m = Target.multiplier(targetFps, contentFpsGuess(), 4)
@@ -333,12 +383,19 @@ ColumnLayout {
         // Quick: the best picture first, and the first one that holds the rate is the answer.
         if (quick) {
             add("vfg", m > 2 && mediumLocked ? 4 : m > 2 ? 1 : 2)
-            if (list.length) list.push(Object.assign({}, list[0], { quality: 0, name: targetTypeName("vfg", 0, m) }))
+            if (list.length) {
+                list.push(Object.assign({}, list[0], { quality: 0, name: targetTypeName("vfg", 0, m) }))
+                // A slightly smaller NR picture before giving VFG up; dropped when the GPU has room left.
+                if (guide === 2 && baseLayers.length && (!baseLayers[0].manualSize || baseLayers[0].sizePercent > 80))
+                    list.push(Object.assign({}, list[1], { set: { sizePercent: 80 }, name: list[1].name + " · NR 80%" }))
+            }
+            if (nvidia) { add("dlss", -1); return list }
             for (const b of ["dlss", "xess", "fsr4"]) add(b, -1)
             if (list.length < 2) for (const b of ["fsr3", "rife", "amdfrc", "anr"]) add(b, -1)
             return list.slice(0, 4)
         }
         const own = studio.fgBackendName
+        if (nvidia) { add("vfg", own === "vfg" ? studio.vfgQuality : m > 2 && !mediumLocked ? 1 : 2); add("dlss", -1); return list }
         add(own, own === "vfg" ? studio.vfgQuality : -1)
         for (const b of ["vfg", "dlss", "xess", "rife", "fsr4"]) add(b, b === "vfg" ? (m > 2 && !mediumLocked ? 1 : 2) : -1)
         if (!capOk("fsr4")) add("fsr3", -1)
@@ -502,8 +559,9 @@ ColumnLayout {
                 add("vfg", 1, 4, qsTr("VFG 中 · 4X"))
             }
         }
-        add("xess", -1, 2, qsTr("XeSS 补帧 · 2X"))
         add("dlss", -1, 2, qsTr("DLSS 帧生成 · 2X"))
+        if (nvidia) return list
+        add("xess", -1, 2, qsTr("XeSS 补帧 · 2X"))
         add("rife", -1, 2, "RIFE · 2X")
         add("fsr4", -1, 2, qsTr("FSR 4 ML · 2X"))
         if (!capOk("fsr4")) add("fsr3", -1, 2, qsTr("FSR 3.1 · 2X"))
@@ -511,7 +569,7 @@ ColumnLayout {
         add("anr", -1, 2, "ANR FG · 2X")
         return list
     }
-    readonly property int plannedCount: aim === "improve" ? 5 : aim === "pair" ? 1 + 2 * pairSources().length : mode === "guide" ? 1 + 2 * guideKinds.length + (wishes.smooth ? 4 : 0) : mode === "render" ? 5 + Search.ladder.length + 2 + combos().length + (testPresets ? userPresets().length : 0) : mode === "fps" ? Math.max(1, buildTargetCandidates().length) + 5 : buildCandidates().length
+    readonly property int plannedCount: aim === "improve" ? 6 : aim === "pair" ? 1 + 2 * pairSources().length : mode === "guide" ? 1 + 2 * guideKinds.length + (wishes.smooth ? 4 : 0) : mode === "render" ? 5 + Search.ladder.length + 2 + combos().length + (testPresets ? userPresets().length : 0) : mode === "fps" ? Math.max(1, buildTargetCandidates().length) + 5 : buildCandidates().length
     // Pictures take about 2 s each; only a few setups have a frame rate of their own.
     readonly property int plannedMinutes: Math.max(1, Math.round((deep ? plannedCount * (longest + 4) + (mode === "render" ? searchTotal * 2 : 0)
         : mode === "render" || mode === "guide" ? searchTotal * 1.5 + plannedCount * 2 + 4 * longest : (quick && mode === "fps" ? 2 : plannedCount) * (longest * 0.7 + 3)) / 60))
@@ -551,20 +609,44 @@ ColumnLayout {
             return list
         }
         list.push({ name: qsTr("当前设置"), kind: "current", set: {} })
-        list.push({ name: qsTr("细节更多"), kind: "detail", set: {} }, { name: qsTr("颜色更忠实"), kind: "colour", set: {} }, { name: qsTr("细节和颜色都更好"), kind: "both", set: {} })
-        const size = baseLayers[0].manualSize ? baseLayers[0].sizePercent : 100
-        const next = sizeLadder.find(s => s < size)
-        if (next) list.push({ name: qsTr("更省显卡（NR 尺寸 %1%）").arg(next), kind: "lighter", set: { sizePercent: next } })
-        return list
+        return list // the four proposals follow once the search has found them
     }
-    // Differences, on top of what every layer has.
-    function applySteps(set) {
+    // What can be improved. The user ticks, the search decides which settings go up or down.
+    readonly property var improvePoints: [
+        { id: "detail", label: qsTr("细节更清晰"), hint: qsTr("材质和边缘更锐利") },
+        { id: "soft", label: qsTr("画面更柔和"), hint: qsTr("减少锐化和人工感") },
+        { id: "faithful", label: qsTr("颜色更忠实"), hint: qsTr("更接近游戏原来的颜色") },
+        { id: "vivid", label: qsTr("颜色更鲜艳"), hint: qsTr("颜色更浓，亮度不变") },
+        { id: "depth", label: qsTr("光影更有层次"), hint: qsTr("对比更强，画面更立体") },
+        { id: "shadows", label: qsTr("暗处更清楚"), hint: qsTr("提亮阴影，亮部不变") },
+        { id: "light", label: qsTr("省显卡"), hint: qsTr("缩小 NR 尺寸，降低显卡占用") }]
+    property var improving: ({ detail: true, faithful: true })
+    readonly property var chosenPoints: improvePoints.filter(p => improving[p.id] === true).map(p => p.id)
+    // Two opposite wishes: the last one counts.
+    function setPoint(id, on) {
+        const w = Object.assign({}, improving), other = Search.points[id].against
+        w[id] = on
+        if (on && other) w[other] = false
+        improving = w
+    }
+    property var boost: null
+    property bool boostShown: false  // the picture already has a proposal's settings: only the values change
+    property var colourBase: null    // the user's own colour settings; null: none in use
+    readonly property var boostNames: [qsTr("轻微"), qsTr("均衡"), qsTr("明显"), qsTr("强烈")]
+    function boostCandidates() {
+        return boost.found.map((x, i) => x ? { name: boostNames[i], kind: "boost", set: Search.boostSet(x, baseLayers[0], boost.own ? boost.own.height : 0) } : null).filter(c => !!c)
+    }
+    function applyBoost(set) {
+        presetApplied = true
         for (const base of baseLayers) {
-            for (const k in set) {
-                if (k === "sizePercent") studio.setNrLayerParameter(base.index, k, Search.layerSize(baseLayers.indexOf(base), set[k]))
-                else studio.setNrLayerParameter(base.index, k, Search.shifted(Number(base[k]), set[k], renderKeys[k] || [0, 1]))
-            }
+            for (const k in set.nr) studio.setNrLayerParameter(base.index, k, Search.shifted(Number(base[k]), set.nr[k], renderKeys[k] || [0, 1]))
+            if (set.sizePercent) studio.setNrLayerParameter(base.index, "sizePercent", Search.layerSize(baseLayers.indexOf(base), set.sizePercent))
+            if (set.sizePercent) studio.setNrLayerParameter(base.index, "performance", set.performance || base.performance ? 1 : 0)
         }
+        const keys = Object.keys(set.colour)
+        if (keys.length && studio.colorEnabled !== true && studio.addEffect("color") < 0) return
+        for (const k of keys) studio.setColourParameter(k, Math.max(-100, Math.min(100, (colourBase ? Number(colourBase[k] || 0) : 0) + set.colour[k])))
+        studio.nrEnabled = true
     }
     // The same preset for dark scenes: it brightens less, so the blacks stay black. Only
     // values that fade, so the two always go over into each other.
@@ -576,27 +658,46 @@ ColumnLayout {
         }
         return true
     }
-    function aimSets() {
-        const best = ({})
-        for (const s of searches) best[s.kind] = s.best
-        const empty = o => Object.keys(o || {}).length === 0
-        const both = empty(best.detail) || empty(best.colour) ? {} : Object.assign({}, best.colour, best.detail)
-        candidates = candidates.map(c => c.kind === "detail" || c.kind === "colour" ? Object.assign({}, c, { set: best[c.kind] || {} }) : c.kind === "both" ? Object.assign({}, c, { set: both }) : c)
-                               .filter(c => ["detail", "colour", "both"].indexOf(c.kind) < 0 || !empty(c.set))
+    // One point of a proposal, against the user's own settings: what it gained, and as text.
+    function pointResult(id, r, own) {
+        const signed = (v, digits) => (v > 0 ? "+" : "") + v.toFixed(digits)
+        if (id === "light") {
+            // By the time one picture takes: the use in percent hardly moves while the card has little
+            // to do, because it slows itself down.
+            const byTime = r.work > 0 && own.work > 0, byUse = r.gpu >= 0 && own.gpu > 0
+            const less = byTime ? 100 * (1 - r.work / own.work) : byUse ? 100 * (1 - r.gpu / own.gpu) : 0
+            return { ok: less >= Search.points.light.least || (r.fps || 0) > (own.fps || 0) * 1.02, text: qsTr("显卡 %1%").arg(signed(-less, 0)) }
+        }
+        if (!r.shot || !own.shot) return { ok: false, text: "" }
+        const gain = Search.pictureGain(id, r.shot, own.shot), value = signed(id === "soft" || id === "faithful" ? -gain : gain, id === "faithful" ? 1 : 0)
+        return { ok: gain >= 0.7 * Search.points[id].least,
+                 text: (id === "faithful" ? qsTr("颜色偏差 %1") : id === "vivid" ? qsTr("鲜艳度 %1%") : id === "depth" ? qsTr("对比度 %1%")
+                        : id === "shadows" ? qsTr("暗部 %1%") : qsTr("清晰度 %1%")).arg(value) }
     }
     function finishImprove(all) {
-        labelRender(all)
-        const own = all.find(r => r.kind === "current")
-        const usable = r => r.pass
-        const kept = all.filter(r => r.kind === "reference" || r.kind === "current"
-            || (r.kind === "lighter" ? usable(r) && !!r.shot && !!own && !!own.shot && r.shot.sharpness > own.shot.sharpness * 0.95 && ((r.pass && !own.pass) || (r.gpu < own.gpu - 2 && !(r.fps < own.fps * 0.98)))
-                                     : !!own && usable(r) && Search.improves(r.kind, r.shot, own.shot)))
-        for (const r of kept) r.badges = []
-        const better = kept.filter(r => r.kind !== "reference" && r.kind !== "current")
-        if (better.length) better.reduce((a, b) => b.score > a.score ? b : a).badges.push(qsTr("推荐"))
+        const own = all.find(r => r.kind === "current"), ids = boost.ids.filter(id => boost.stuck.indexOf(id) < 0), kept = []
+        for (const r of all) {
+            r.badges = []
+            if (r.kind !== "boost") { kept.push(r); continue }
+            if (!own || !(r.pass || (!own.pass && (r.fps || 0) >= (own.fps || 0) * 0.97))) continue
+            // A moving scene says nothing about one picture: only the graphics card is compared there.
+            const unread = boost.fixed || sceneMoved
+            const done = (unread ? ids.filter(id => id === "light") : ids).map(id => pointResult(id, r, own))
+            if (!unread && done.some(d => !d.ok)) {
+                if (selfRun) console.info("auto-tune dropped", r.name, "work=" + Number(r.work || 0).toFixed(2), JSON.stringify(r.set), done.map(d => (d.ok ? "" : "! ") + d.text).join(", "))
+                continue
+            }
+            r.badges = done.map(d => d.text).filter(t => t !== "")
+            kept.push(r)
+        }
+        const better = kept.filter(r => r.kind === "boost")
+        if (better.length) (better.find(r => r.name === boostNames[1]) || better[0]).badges.unshift(qsTr("推荐"))
         results = kept; phase = "done"; current = -1
-        runNote = better.length ? qsTr("只显示比当前设置更好的方案。你的预设没有改动，喜欢再保存。")
+        const missing = improvePoints.filter(p => boost.stuck.indexOf(p.id) >= 0).map(p => p.label)
+        runNote = better.length ? qsTr("每个方案都处理了你选的所有方面，从轻到强。你的预设没有改动。")
                                 : qsTr("没有找到更好的设置：当前设置在这个画面上已经很好。")
+        if (better.length && boost.fixed) runNote += "\n" + qsTr("画面在动，所以强度按固定值设定，没有逐一测量。")
+        if (better.length && missing.length) runNote += "\n" + qsTr("这个画面上没有改进空间：%1").arg(missing.join(", "))
         if (selfRun) reportRun()
     }
     function finishPairs(all) {
@@ -661,11 +762,11 @@ ColumnLayout {
     property double shotStarted: 0
     property bool assistantBusy: false
     readonly property bool renderReady: sourceReady && nrAvailable
-    readonly property var sizeLadder: [100, 90, 80, 65, 50]
+    readonly property var sizeLadder: [90, 80, 65, 50]
     // The only settings a proposal may touch, with their limits; anything an assistant
     // returns outside this table is dropped.
     readonly property var renderKeys: ({ intensity: [0, 1], tone: [0, 1], structure: [0, 1], total: [0, 2], color: [0, 1],
-                                         correctionAmount: [0, 1], sizePercent: [25, 100] })
+                                         correctionAmount: [0, 1], sizePercent: [25, 90] })
     function lookName(kind) { return kind === "natural" ? qsTr("自然") : kind === "pushed" ? qsTr("强化") : qsTr("照片级") }
     // The user's own presets of the current edit mode, tested as they are.
     property bool testPresets: true
@@ -715,6 +816,7 @@ ColumnLayout {
                       { name: qsTr("当前设置"), kind: "current", set: {} }]
         for (const l of Search.looks) list.push({ name: lookName(l.kind), kind: l.kind, set: l.start })
         if (ecoOffered) list.push(ecoOf(list[list.length - 1]))
+        if (cinemaOffered) list.push({ name: qsTr("电影感"), kind: "cinema", set: cinemaSet })
         Search.ladder.forEach((amount, i) => list.push({ name: [qsTr("照片级（最强）"), qsTr("略微夸张"), qsTr("最大夸张"), qsTr("极限")][i], kind: "level", amount: amount,
                                                          set: Search.exaggerate(Search.look("photo").start, amount) }))
         // One part of the picture goes far, the other stays close to the game.
@@ -736,11 +838,11 @@ ColumnLayout {
     property bool sceneMoved: false
     readonly property bool searching: phase === "running" && (searchIndex >= 0 || sceneCheck)
     readonly property int searchAxes: lengthIndex + 2
-    readonly property int searchTotal: aim === "improve" ? 10 : aim === "pair" ? 0 : guide > 0 || mode === "guide" ? guideKinds.length * (1 + 2 * searchAxes) : Search.plannedTrials(searchAxes)
+    readonly property int searchTotal: aim === "improve" ? 11 : aim === "pair" ? 0 : guide > 0 || mode === "guide" ? guideKinds.length * (1 + 2 * searchAxes) : Search.plannedTrials(searchAxes)
     function startSearch() {
         const list = []
         if (aim === "improve") {
-            searches = Search.aims.map(a => Search.createAim(a.kind, baseLayers[0])); searchTried = 0; searchIndex = 0
+            boost = Search.createBoost(chosenPoints); searches = [boost]; searchTried = 0; searchIndex = 0
             nextTrial()
             return
         }
@@ -748,20 +850,23 @@ ColumnLayout {
         searches = list; searchTried = 0; searchIndex = 0
         nextTrial()
     }
+    // First two pictures of the user's own settings: every gain is counted from there, and a
+    // difference between the two means that the scene moves.
+    function boostTrial() { return boost.steady ? Search.boostSet(boost.x, baseLayers[0], boost.own.height) : { nr: {}, colour: {} } }
     function nextTrial() {
         while (searchIndex < searches.length && searches[searchIndex].done) searchIndex += 1
         if (searchIndex >= searches.length) {
             // The scene has to be the one the search started on, or the scores mean nothing.
             searchIndex = -1; sceneCheck = true
             applyRender({ kind: "reference", set: {} })
-        } else applyRender({ kind: aim === "improve" ? "step" : "trial", set: searches[searchIndex].trial })
+        } else applyRender(aim === "improve" ? { kind: "boost", set: boostTrial() } : { kind: "trial", set: searches[searchIndex].trial })
         stepStarted = Date.now(); shotPath = ""
     }
     function finishTrial(shot) {
         if (sceneCheck) {
             sceneCheck = false
             sceneMoved = !!shot && (shot.lightShift > 5 || shot.colourShift > 4)
-            if (aim === "improve") { aimSets(); nextStep(); return }
+            if (aim === "improve") { candidates = candidates.concat(boostCandidates()); nextStep(); return }
             const best = {}
             for (const s of searches) best[s.kind] = s.best
             candidates = candidates.map(c => c.kind === "combo" ? Object.assign({}, c, { set: best.pushed })
@@ -772,9 +877,18 @@ ColumnLayout {
         }
         const s = searches[searchIndex]
         if (aim === "improve") {
-            if (!s.own) s.own = shot
-            Search.report(s, shot ? Search.aimScore(s.kind, shot, s.own) : null)
-        } else Search.report(s, shot ? Search.score(s.kind, shot, results[0].shot) : null)
+            if (s.steady) Search.reportBoost(s, shot)
+            else if (shot && s.own) {
+                if (Search.moving(s.own, shot, studio.renderTuneDrift(s.own.preview, shot.preview))) Search.fixedBoost(s)
+                else s.own = shot // the later one: NR has settled
+                s.steady = true
+            } else if (shot) s.own = shot
+            else { stop(qsTr("无法截取画面，测试没有开始")); return }
+        } else {
+            const tried = s.trial
+            Search.report(s, shot ? Search.score(s.kind, shot, results[0].shot) : null)
+            if (shot && s.best === tried) s.bestShot = shot
+        }
         searchTried += 1
         nextTrial()
     }
@@ -796,17 +910,20 @@ ColumnLayout {
     function applyRender(c) {
         setEco(c.eco === true || ownEco)
         // A preset may have replaced the whole chain: start again from the user's own.
-        if (presetApplied) { applyBackup(); presetApplied = false }
+        const shown = boostShown && phase === "running" && c.kind === "boost"
+        boostShown = c.kind === "boost"
+        if (presetApplied && !shown) { applyBackup(); presetApplied = false }
         if (c.kind === "reference") { studio.nrEnabled = false; return }
         if (c.kind === "combo") { applyCombo(c); return }
         if (c.kind === "preset") { presetApplied = true; applyPresetNamed(c.name); return }
         if (c.kind === "night") { presetApplied = true; applyNight(c.preset); return }
-        if (["step", "detail", "colour", "both", "lighter"].indexOf(c.kind) >= 0) { presetApplied = true; applySteps(c.set); studio.nrEnabled = true; return }
+        if (c.kind === "boost") { applyBoost(c.set); return }
         let first = true
         for (const base of baseLayers) {
             const want = { intensity: base.intensity, tone: base.tone, structure: base.structure, total: base.total, color: base.color,
                            performance: base.performance ? 1 : 0, correctionEnabled: base.correctionEnabled ? 1 : 0,
                            correctionAuto: base.correctionAuto ? 1 : 0, correctionAmount: base.correctionAmount }
+            if (base.style !== undefined) want.style = base.style
             // Size and model cost apply to every layer; the look only to the first one.
             for (const k in c.set) if (first || k === "performance") want[k] = c.set[k]
             const size = c.set.sizePercent
@@ -814,6 +931,7 @@ ColumnLayout {
             for (const k in want) studio.setNrLayerParameter(base.index, k, want[k])
             if (size) studio.setNrLayerParameter(base.index, "sizePercent", Search.layerSize(first ? 0 : 1, size))
             else if (base.manualSize) studio.setNrLayerParameter(base.index, "sizePercent", base.sizePercent)
+            else if (base.sizePolicy === 1 && c.kind !== "reference" && c.kind !== "current") studio.setNrLayerParameter(base.index, "sizePercent", Search.layerSize(first ? 0 : 1, 100)) // 1: native
             else studio.setNrLayerParameter(base.index, "sizePolicy", base.sizePolicy)
             first = false
         }
@@ -839,7 +957,8 @@ ColumnLayout {
         return !!p && (studio.applyPresetLook ? studio.applyPresetLook(p.index) : studio.applyPresetIndex(p.index))
     }
     function smallerSize(c) {
-        const next = sizeLadder.find(s => s < (c.set.sizePercent || 100))
+        // 80, 65, 50: 90 % looks like 80 % and would only cost one more run.
+        const next = sizeLadder.find(s => s < (c.set.sizePercent || 100) && s !== 90)
         if (!next || c.kind === "current" || c.kind === "reference" || c.kind === "preset" || aim) return null
         return Object.assign({}, c, { set: Object.assign({}, c.set, { sizePercent: next }, next < 80 ? { performance: 1 } : {}) })
     }
@@ -915,6 +1034,11 @@ ColumnLayout {
         if (!renderReady || !saveBackup()) return
         if (!wasOn) studio.nrEnabled = true
         baseLayers = studio.nrLayers.filter(l => l.enabled && !l.residualStack)
+        boostShown = false; colourBase = null
+        if (aim === "improve" && studio.colorEnabled === true) {
+            colourBase = ({})
+            for (const id in Search.points) for (const k in Search.points[id].colour) colourBase[k] = studio.colourParameter(k)
+        }
         if (!baseLayers.length) { restore(); runNote = qsTr("请先添加一个 NR 画面增强层"); return }
         studio.renderTuneClear()
         referencePath = "";
@@ -941,7 +1065,7 @@ ColumnLayout {
         // The picture comes first: a look like one already measured needs no frame rate run.
         shotPath = ""; pictureTaken = true
         if ((guide === 1 && !lastShot) || aim === "pair") { finishStep(false); return }
-        if (kind === "lighter") return // the same picture is the point
+        if (kind === "boost") { reuse(); return } // all four are shown, close or not
         if (!lastShot || kind === "current" || kind === "preset" || kind === "assistant") return
         const twin = candidates[current].eco ? null : results.find(r => r.pass && r.shot && r.kind !== "reference" && Search.alike(r.shot, shot, studio.renderTuneDrift(r.shot.preview, shot.preview)))
         if (!twin) { if (guide === 1) finishStep(false); else reuse(); return }
@@ -1000,7 +1124,7 @@ ColumnLayout {
     }
     property int fitSize: 100
     function applyCandidate(c) {
-        if ((mode === "render" || mode === "guide") && !c.eco && fitSize < (c.set && c.set.sizePercent ? c.set.sizePercent : 0)) {
+        if ((mode === "render" || mode === "guide") && !c.eco && !aim && fitSize < (c.set && c.set.sizePercent ? c.set.sizePercent : 0)) {
             const list = candidates.slice()
             list[current] = c = Object.assign({}, c, { set: Object.assign({}, c.set, { sizePercent: fitSize }, fitSize < 80 ? { performance: 1 } : {}) })
             candidates = list
@@ -1018,10 +1142,13 @@ ColumnLayout {
         if (current >= candidates.length) { finishRun(); return }
         firstSample = null; lastSample = null; aborting = false; lastShot = null
         if (mode === "guide" && reuse()) return
+        // The search ended on this very picture: no need to take it again.
+        const taken = guide === 1 && !wishes.light && !sceneMoved && !candidates[current].eco ? searches.find(x => x.kind === candidates[current].kind) : null
+        if (taken && taken.bestShot) { lastShot = taken.bestShot; pictureTaken = true; finishStep(false); return }
         applyCandidate(candidates[current])
         stepStarted = Date.now(); appliedAt = stepStarted; sampleStarted = 0; settleFps = -1
         firstSample = null; lastSample = null; sums = ({})
-        stepDownTicks = 0; gpuSum = 0; gpuCount = 0; latencySum = 0; latencyCount = 0; fpsMin = 1e9
+        stepDownTicks = 0; gpuSum = 0; gpuCount = 0; workSum = 0; workCount = 0; latencySum = 0; latencyCount = 0; fpsMin = 1e9
         shotPath = ""; pictureTaken = false
     }
     // What the samples of the running setup say so far.
@@ -1037,6 +1164,7 @@ ColumnLayout {
         r.fps = presented / dt
         r.low1 = xess ? -1 : Number(lastSample.low1)
         r.gpu = gpuCount ? gpuSum / gpuCount : -1
+        r.work = workCount ? workSum / workCount : -1
         // Average distance of a frame from the usual rhythm, and visibly long frames.
         const paced = !xess && d("paceIntervals") >= 60 && d("paceTotalMs") > 0
         r.unevenPct = paced ? 100 * d("paceDeviationMs") / d("paceTotalMs") : -1
@@ -1061,6 +1189,9 @@ ColumnLayout {
         r.pass = !r.overload && r.stepDownSec < 1 && r.expiredPct < 2 && r.fps >= r.target * 0.9 && !(r.gpu >= Target.gpuFull)
         if (mode === "fps") { r.target = targetFps; r.pass = Target.holds(r, targetFps) }
         if (mode === "guide") { r.target = guideGoal; r.pass = Target.holds(r, guideGoal) }
+        if (!r.pass && guideFull && mode === "guide" && Target.holdsFull(r, r.target)) r.pass = true
+        // The rate is there and the GPU has room: another setup would stutter just the same.
+        if (!r.pass && (mode === "fps" || mode === "guide") && Target.roughOutside(r, r.target)) { r.pass = true; r.rough = true }
         return r
     }
     // The frame rate depends on the size, the model and the passes, not on how strong a look
@@ -1111,7 +1242,11 @@ ColumnLayout {
         const all = results.slice()
         all.push(r)
         results = all
-        if (mode === "fps") {
+        if (mode === "fps" && guide === 2 && !r.pass && !Target.lighterHelps(r)) candidates = candidates.filter((x, i) => i <= current || !x.set.sizePercent)
+        if (mode === "fps" && guide === 2 && rungs.length && c.backend === "vfg" && !skipped) {
+            if (r.pass || Target.better(r, targetBest, targetFps)) targetBest = r
+            nextRung(r)
+        } else if (mode === "fps") {
             if (c.reduced) { if (r.pass) { finishRun(); return } }
             else if (!skipped && Target.better(r, targetBest, targetFps)) targetBest = r
             // A rhythm nobody measured does not end the search by itself: it is compared.
@@ -1140,8 +1275,12 @@ ColumnLayout {
         }
         if (guide === 1) { guideMotion(all); return }
         if (guide === 2) {
-            const steady = targetBest && targetBest.pass ? targetBest : all.find(r => r.pass)
+            let steady = targetBest && (targetBest.pass || guideFull) ? targetBest : all.find(r => r.pass)
+            if (!steady) { steady = all.find(r => Target.holdsFull(r, targetFps)); if (steady) guideFull = true }
             if (selfRun) for (const r of all) console.info("auto-tune motion", r.name, "pass=" + r.pass, "fps=" + Number(r.fps || 0).toFixed(1), "uneven=" + r.unevenPct, "stutters=" + r.stuttersPerMin, "gpu=" + r.gpu)
+            // Not even the lightest setup holds: measuring every look would only take longer to say so.
+            if (!steady && rung && rung.best < 0) { mode = "guide"; rungs = []; finishGuide(all); return }
+            if (steady && guideFull) steady = Object.assign({}, steady, { pass: true })
             guideFg = steady || targetBest || all.reduce((a, b) => (b.fps || 0) > (a.fps || 0) ? b : a)
             guideFinal(); return
         }
@@ -1240,7 +1379,9 @@ ColumnLayout {
             if (!dlg.sourceReady) { dlg.stop(qsTr("画面停止了，测试已中止并恢复原设置")); return }
             const now = Date.now()
             const picture = dlg.mode === "render" && !dlg.pictureTaken
-            const settle = dlg.searching ? 800 : dlg.deep ? 3500 : picture ? 1500 : 2000
+            // The same chain with other values shows at once; another chain needs its time.
+            const quickPicture = dlg.guide === 1 && dlg.candidates[dlg.current] && dlg.candidates[dlg.current].kind === "level" && !(dlg.candidates[dlg.current].amount > 1)
+            const settle = dlg.searching ? (dlg.aim === "improve" ? 1500 : 800) : dlg.deep ? 3500 : picture ? (quickPicture ? 800 : 1500) : 2000
             if (dlg.shotPath) { dlg.pollShot(); return }
             // A method that loads for seconds (DLSS: 3.5 s) settles from the moment it runs.
             if (studio.applying && !dlg.searching && now - dlg.appliedAt < 15000) { dlg.stepStarted = now - (settle - 1200); return }
@@ -1263,6 +1404,7 @@ ColumnLayout {
             dlg.sums = sums
             dlg.lastSample = s; dlg.lastSampleAt = now
             if (s.gpu >= 0) { dlg.gpuSum += s.gpu; dlg.gpuCount += 1 }
+            if (s.processingP95 > 0) { dlg.workSum += s.processingP95; dlg.workCount += 1 }
             if (s.latencyMs > 0) { dlg.latencySum += s.latencyMs; dlg.latencyCount += 1 }
             dlg.fpsMin = Math.min(dlg.fpsMin, s.submitFps)
             if (s.stepDown) dlg.stepDownTicks += 1
@@ -1281,7 +1423,14 @@ ColumnLayout {
         spacing: 8
         DialogNote {
             visible: !dlg.sourceReady
-            text: qsTr("请先连接采集卡或打开游戏画面/视频，再开始自动配置")
+            text: qsTr("请先选择游戏窗口或打开视频")
+        }
+        VButton {
+            objectName: "guide-pick-window"
+            visible: !dlg.sourceReady
+            iconName: "monitor"
+            text: qsTr("选择游戏窗口")
+            onClicked: studio.openScreenCaptureDialog()
         }
         VSeg {
             objectName: "autotune-mode"
@@ -1330,6 +1479,40 @@ ColumnLayout {
                 hint: modelData.hint
                 checked: dlg.wishes[modelData.id] === true
                 onToggled: on => dlg.setWish(modelData.id, on)
+            }
+        }
+        RowLayout {
+            visible: dlg.aim === "improve"
+            Layout.fillWidth: true
+            Layout.topMargin: 4
+            spacing: 6
+            Text {
+                objectName: "improve-title"
+                Layout.fillWidth: true
+                Layout.maximumWidth: Math.ceil(implicitWidth)
+                wrapMode: Text.WordWrap
+                text: qsTr("选择要改进的方面")
+                color: Theme.t1
+                font.family: Theme.fontUi; font.pixelSize: Theme.fsBody + 3; font.weight: Font.DemiBold
+                HoverHandler { id: improveTitleHover }
+            }
+            VHelp {
+                objectName: "improve-help"
+                hoverAlso: improveTitleHover.hovered
+                text: qsTr("可以多选。AI 从当前设置出发，自动加强或减弱，给出 4 个方案；每个方案都处理所有选中的方面。")
+            }
+            Item { Layout.fillWidth: true }
+        }
+        Repeater {
+            model: dlg.aim === "improve" ? dlg.improvePoints : []
+            WishTile {
+                required property var modelData
+                objectName: "improve-point-" + modelData.id
+                Layout.fillWidth: true
+                label: modelData.label
+                hint: modelData.hint
+                checked: dlg.improving[modelData.id] === true
+                onToggled: on => dlg.setPoint(modelData.id, on)
             }
         }
         VRow {
@@ -1401,7 +1584,7 @@ ColumnLayout {
             onEdited: text => studio.setPreference("renderAssistantCommand", text)
         }
         VRow {
-            visible: dlg.mode !== "guide"
+            visible: dlg.mode !== "guide" && dlg.aim !== "improve"
             label: qsTr("测试时长")
             hint: qsTr("结束后自动恢复你原来的设置。") + " " + (dlg.mode === "render"
                   ? qsTr("先试 %1 种设置，再完整测试 %2 套。").arg(dlg.searchTotal).arg(dlg.plannedCount)
@@ -1431,7 +1614,7 @@ ColumnLayout {
             iconName: "sparkles"
             text: qsTr("改进当前设置")
             enabled: dlg.renderReady
-            onClicked: dlg.startAim("improve")
+            onClicked: { dlg.runNote = ""; dlg.mode = "render"; dlg.aim = "improve" }
         }
     }
 
@@ -1496,7 +1679,7 @@ ColumnLayout {
         DialogNote { visible: dlg.phase === "done" && dlg.runNote.length > 0; text: dlg.runNote }
         DialogNote {
             objectName: "autotune-scene-moved"
-            visible: dlg.phase === "done" && dlg.mode === "render" && dlg.sceneMoved
+            visible: dlg.phase === "done" && dlg.mode === "render" && dlg.sceneMoved && !(dlg.aim === "improve" && dlg.boost && dlg.boost.fixed)
             text: qsTr("测试过程中画面变了，结果可能不准。请固定镜头后再试一次。")
         }
         DialogGroup {

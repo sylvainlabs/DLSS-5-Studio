@@ -249,7 +249,8 @@ PresetTuning PresetTuning::capture(const EnhancementSettings& s) {
 }
 
 void PresetTuning::apply(EnhancementSettings& s, uint32_t contents) const {
-    if (contents & presetContentMask(PresetContent::Chain)) s.nrReuse = nrReuse;
+    // Off is what a preset holds when nothing was chosen: the user's own switch stays.
+    if ((contents & presetContentMask(PresetContent::Chain)) && nrReuse != NrReuseMode::Off) s.nrReuse = nrReuse;
     if (contents & presetContentMask(PresetContent::Flow)) {
         s.amdFlowPyramid = amdFlowPyramid;
         s.amdFlowObject = amdFlowObject;

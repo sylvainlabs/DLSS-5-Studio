@@ -314,6 +314,7 @@ struct FramePacket {
     // RPU is one this path can express exactly.
     DoviP7Constants doviP7{};
     uint64_t sequence = 0;        // monotonic per source (0 reserved as invalid)
+    unsigned missedBefore = 0;    // window capture: pictures that arrived but nobody had time to take
     Rational pts;
     Rational duration=Rational::unknown();
     SourceKind sourceKind = SourceKind::Unknown;

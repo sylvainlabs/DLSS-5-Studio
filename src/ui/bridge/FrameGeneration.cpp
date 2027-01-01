@@ -758,7 +758,7 @@ QString QmlPlayerBridge::fgDowngradeLabel() const {
         return tr("一键省载：开启 DLSS 性能模式");
     }
     if (nrAnyEnabled() && s.nrReuse == engine::NrReuseMode::Off) {
-        return tr("一键省载：开启 NR 隔帧复用");
+        return tr("一键省载：开启 NR Boost");
     }
     return tr("一键保流畅：关闭补帧");
 }
@@ -851,7 +851,7 @@ bool QmlPlayerBridge::applyFgDowngrade() {
     }
     if (nrAnyEnabled() && s.nrReuse == engine::NrReuseMode::Off) {
         setNrReuseMode(1);
-        emit notice(tr("已开启 NR 隔帧复用（自动）以降低显卡负载"), false);
+        emit notice(tr("已开启 NR Boost（自动）以降低显卡负载"), false);
         return finish();
     }
     setFgEnabled(false);

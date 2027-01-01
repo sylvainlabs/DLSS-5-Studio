@@ -2,6 +2,7 @@
 #include "studio/gfx/D3D12DeviceContext.h"
 #include "studio/gfx/CommandSlotRing.h"
 #include "studio/Log.h"
+#include <mutex>
 #include <wincodec.h>
 #include <wrl/client.h>
 #include <algorithm>
@@ -413,7 +414,26 @@ bool loadImage(const std::wstring& path,RgbaImage& img) {
     img.pixels.resize(size_t(img.width)*img.height*4);
     return SUCCEEDED(oriented->CopyPixels(nullptr,img.width*4,static_cast<UINT>(img.pixels.size()),img.pixels.data()));
 }
+namespace {
+std::mutex memoryImagesMutex;
+std::vector<std::pair<std::wstring,RgbaImage>> memoryImages;
+}
+bool takeMemoryImage(const std::wstring& path,RgbaImage& out) {
+    std::lock_guard lock(memoryImagesMutex);
+    const auto at=std::ranges::find(memoryImages,path,&std::pair<std::wstring,RgbaImage>::first);
+    if(at==memoryImages.end())return false;
+    out=std::move(at->second);memoryImages.erase(at);
+    return true;
+}
+void dropMemoryImages() { std::lock_guard lock(memoryImagesMutex);memoryImages.clear(); }
 bool saveImage(const std::wstring& path,const RgbaImage& img,bool jpeg,ImageAlpha alpha) {
+    if(path.ends_with(L".mem")){
+        if(!img.width||!img.height||img.pixels.size()!=size_t(img.width)*img.height*4)return false;
+        std::lock_guard lock(memoryImagesMutex);
+        if(memoryImages.size()>=2)memoryImages.erase(memoryImages.begin()); // nobody came for it
+        memoryImages.emplace_back(path,img);
+        return true;
+    }
     const uint64_t pixelCount=uint64_t(img.width)*img.height;
     if(!img.width||!img.height||pixelCount>SIZE_MAX/4||img.pixels.size()!=pixelCount*4||std::filesystem::exists(path))return false;
     const auto temp=path+L".partial";

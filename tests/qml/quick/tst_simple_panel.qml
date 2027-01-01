@@ -20,6 +20,15 @@ Item {
             panel.setStrength(4); compare(panel.strength, 4)
             panel.setStrength(0); compare(panel.strength, 0)
         }
+        function test_half_nr_is_one_switch() {
+            const s = findChild(panel, "simple-reuse"), row = findChild(panel, "simple-reuse-row"); verify(s && row)
+            compare(s.checked, false); const kept = studio.nrLayers
+            studio.nrLayers = [{ index: 0, enabled: true, residualStack: false, runtime: 2 }]
+            verify(row.wanted)
+            s.toggled(true); compare(studio.nrReuseMode, 1); compare(s.checked, true)
+            s.toggled(false); compare(studio.nrReuseMode, 0); verify(row.wanted)
+            studio.nrLayers = kept
+        }
         function test_style_is_one_click_and_survives_the_strength_slider() {
             const seg = findChild(panel, "simple-style"), name = findChild(panel, "simple-style-name")
             verify(seg && name)
@@ -53,7 +62,7 @@ Item {
             const before = studio.nrLayers
             studio.nrLayers = [{ index: 1, enabled: true }, { index: 2, enabled: true }, { index: 3, enabled: true, residualStack: true, sizePercent: 100 }]
             const sizes = () => studio.nrLayers.map(l => l.sizePercent).join()
-            panel.setQuality(4); compare(sizes(), "100,67,100"); compare(panel.quality, 4) // 4K, then 1440p
+            panel.setQuality(4); compare(sizes(), "100,65,100"); compare(panel.quality, 4)
             panel.setQuality(0); compare(sizes(), "50,33,100")
             studio.nrLayers = before
         }
@@ -75,9 +84,29 @@ Item {
             studio.ecoState = "none"; verify(!findChild(panel, "simple-eco-row").visible)
             studio.ecoState = "choice"; studio.setPreference("ecoMode", false)
         }
+        function test_the_program_that_takes_the_card_is_named() {
+            const now = findChild(panel, "simple-now"); verify(now)
+            const before = now.text; verify(before.indexOf("ComfyUI") < 0)
+            studio.gpuHog = "ComfyUI"; verify(now.text.indexOf("ComfyUI") > 0); verify(now.text !== before)
+            studio.gpuHog = ""; compare(now.text, before)
+        }
         function test_motion_slider_goes_from_off_to_4x() {
             panel.setMotion(4); compare(studio.fgEnabled, true); compare(studio.fgMultiplier, 4); compare(panel.motion, 4)
             panel.setMotion(1); compare(studio.fgEnabled, false); compare(panel.motion, 1)
+        }
+        function test_motion_slider_leaves_the_automatic_60() {
+            studio.pacingProfile = { mode: "cap", fps: 60 }
+            compare(panel.autoFps, 60)
+            verify(panel.motionText(3).indexOf("60") >= 0, panel.motionText(3)); verify(panel.motionText(3).indexOf("3") < 0) // what one gets
+            panel.setMotion(4)
+            compare(studio.pacingProfile.mode, "manual"); compare(panel.autoFps, 0); compare(studio.fgMultiplier, 4)
+        }
+        function test_strength_reaches_the_second_layer_downwards_only() {
+            const before = studio.nrLayers
+            studio.nrLayers = [{ index: 1, enabled: true }, { index: 2, enabled: true, total: 1 }, { index: 3, enabled: true, residualStack: true, total: 1 }]
+            panel.setStrength(0); compare(studio.nrLayers[1].total, studio.nrLayers[0].total); verify(studio.nrLayers[1].total < 1)
+            panel.setStrength(4); compare(studio.nrLayers[0].total, 2); compare(studio.nrLayers[1].total, 1); compare(studio.nrLayers[2].total, 1)
+            studio.nrLayers = before
         }
         function test_guide_has_no_list_of_test_modes() {
             const guide = findChild(panel, "simple-guide")

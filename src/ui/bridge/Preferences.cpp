@@ -613,7 +613,7 @@ bool QmlPlayerBridge::setPreference(const QString& key, const QVariant& value) {
 }
 void QmlPlayerBridge::applyPreference(const QString& key) {
     if (key == QLatin1String("fgKeepMode")) {
-        engine::setFgKeepMode(impl_->prefInt("fgKeepMode", int(engine::FgKeepMode::Balanced)));
+        engine::setFgKeepMode(impl_->prefInt("fgKeepMode", int(engine::FgKeepMode::Hold)));
         return;
     }
     if (key == QLatin1String("fgKeepPercent")) {

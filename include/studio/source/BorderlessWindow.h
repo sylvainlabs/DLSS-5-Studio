@@ -41,6 +41,8 @@ public:
             exStyle_ = exStyle & (frameExStyle);
             x_ = rect.left;
             y_ = rect.top;
+            outer_ = {rect.right - rect.left, rect.bottom - rect.top};
+            bare_ = {};
         }
         MONITORINFO monitor{sizeof(monitor)};
         const bool known = GetMonitorInfoW(MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST), &monitor) != 0;
@@ -48,13 +50,17 @@ public:
         SetWindowLongPtrW(window, GWL_STYLE, style & ~frameStyle);
         SetWindowLongPtrW(window, GWL_EXSTYLE, exStyle & ~frameExStyle);
         if (framed(window)) { window_ = nullptr; return false; }
-        const SIZE size = outerSize(window, client);
+        SIZE size = outerSize(window, client);
+        // The game put its frame back inside the same rectangle: the frame took those lines from
+        // the picture, which would lose them again at every removal.
+        if (bare_.cx && rect.right - rect.left == bare_.cx && rect.bottom - rect.top == bare_.cy) size = bare_;
         int x = origin.x, y = origin.y;
         if (known) {
             const RECT& m = monitor.rcMonitor;
             x = std::max(int(m.left), std::min(x, int(m.right - size.cx)));
             y = std::max(int(m.top), std::min(y, int(m.bottom - size.cy)));
         }
+        if (!bare_.cx) bare_ = size;
         SetWindowPos(window, nullptr, x, y, size.cx, size.cy, flags);
         return true;
     }
@@ -67,7 +73,10 @@ public:
         const bool sized = !IsIconic(window) && !IsZoomed(window) && GetClientRect(window, &client);
         SetWindowLongPtrW(window, GWL_STYLE, GetWindowLongPtrW(window, GWL_STYLE) | style_);
         SetWindowLongPtrW(window, GWL_EXSTYLE, GetWindowLongPtrW(window, GWL_EXSTYLE) | exStyle_);
-        const SIZE size = outerSize(window, client);
+        // The size it had, not one worked out from the frame: windows that draw their own title bar
+        // or ignore the display scaling grew or shrank a little at every capture. Only a size
+        // changed since then (a new resolution in the game) is carried over.
+        const SIZE size{outer_.cx + client.right - bare_.cx, outer_.cy + client.bottom - bare_.cy};
         SetWindowPos(window, nullptr, x_, y_, size.cx, size.cy, flags | (sized ? 0u : SWP_NOMOVE | SWP_NOSIZE));
     }
 
@@ -94,6 +103,7 @@ private:
     HWND window_ = nullptr;
     LONG_PTR style_ = 0, exStyle_ = 0;
     int x_ = 0, y_ = 0;
+    SIZE outer_{}, bare_{}; // with its frame, and right after the frame was removed
 };
 
 // Puts another program's window in the middle of its monitor and back where it was.

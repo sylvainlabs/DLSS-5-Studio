@@ -99,6 +99,16 @@ public:
         return r;
     }
 
+    // The game keeps the pointer inside its own window (a mouse that turns the camera): clicks can go
+    // straight to it whatever the size of the picture, they cannot land anywhere else.
+    bool pointerHeld() const {
+        RECT clip{}, r{}; POINT origin{};
+        if (monitorCapture_ || !target_ || !IsWindow(target_) || IsIconic(target_) || !isTarget(GetForegroundWindow())) return false;
+        if (!GetClipCursor(&clip) || !GetClientRect(target_, &r) || !ClientToScreen(target_, &origin)) return false;
+        OffsetRect(&r, origin.x, origin.y);
+        return clip.left >= r.left - 2 && clip.top >= r.top - 2 && clip.right <= r.right + 2 && clip.bottom <= r.bottom + 2;
+    }
+
     // The listener must exist before anything may become click-through.
     bool arm() {
         if (!main_ || !IsWindow(main_)) return false;
@@ -144,7 +154,9 @@ public:
         if (next == Mode::Through || next == Mode::Scaled) {
             setTransparent(next == Mode::Through);
             noActivate(true);
-            focus(focusTarget(), "program");
+            raised_ = 0;
+            focusRetries_ = focus(focusTarget(), "program") ? 0 : 8;
+            keepAbove(); // the program may be topmost too, and was just activated
         } else {
             setTransparent(false);
             noActivate(false);
@@ -171,6 +183,14 @@ public:
         }
         // Something (Qt, another topmost program) may have taken the top back.
         if (mode_ != Mode::Off && !sunk_ && main_ && !(GetWindowLongPtrW(main_, GWL_EXSTYLE) & WS_EX_TOPMOST)) topmost(true);
+        // The foreground was refused on the way in: again, as long as nobody else has it.
+        if (focusRetries_ > 0) {
+            --focusRetries_;
+            const HWND fg = GetForegroundWindow();
+            if ((mode_ != Mode::Through && mode_ != Mode::Scaled) || sunk_ || (fg && !ours(fg))) focusRetries_ = 0;
+            else if (focus(focusTarget(), "program")) { focusRetries_ = 0; updatePanelHotkey(GetForegroundWindow()); }
+        }
+        keepAbove(); // last: handing over the foreground raises the program, even when refused
     }
 
     bool nativeEventFilter(const QByteArray& type, void* message, qintptr*) override {
@@ -203,6 +223,7 @@ private:
     bool panelOwned_ = false;
     GameHotkeyListener keys_;
     bool topmostBefore_ = false, sunk_ = false;
+    int focusRetries_ = 0; unsigned raised_ = 0;
     HWINEVENTHOOK hook_ = nullptr;
     std::vector<std::pair<HWND, LONG_PTR>> changed_;   // windows made click-through, with their original style
 
@@ -336,8 +357,8 @@ private:
         }, reinterpret_cast<LPARAM>(&find));
         return find.hit ? find.hit : GetShellWindow();
     }
-    void focus(HWND w, const char* what) {
-        if (!w || !IsWindow(w)) return;
+    bool focus(HWND w, const char* what) {
+        if (!w || !IsWindow(w)) return false;
         if (IsIconic(w)) ShowWindow(w, SW_RESTORE);
         bool ok = SetForegroundWindow(w) && GetForegroundWindow() == w;
         if (!ok) {
@@ -352,6 +373,33 @@ private:
             ok = GetForegroundWindow() == w;
         }
         studio::log::info("game-mode", std::format("focus -> {} 0x{:X} ok={}", what, uint64_t(uintptr_t(w)), ok));
+        return ok;
+    }
+    // A full screen game can be topmost as well (Unity does it). Windows then puts whichever was
+    // activated last on top, and that is the game: it has just been given the foreground.
+    bool programAbove() const {
+        if (!main_ || !target_ || monitorCapture_) return false;
+        RECT mine{};
+        GetWindowRect(main_, &mine);
+        int left = 4096; // the order can change while it is walked
+        for (HWND w = GetWindow(main_, GW_HWNDPREV); w && left > 0; w = GetWindow(w, GW_HWNDPREV), --left) {
+            if (!IsWindowVisible(w) || IsIconic(w)) continue;
+            if (w != target_ && (ours(w) || !isTarget(w))) continue;
+            RECT r{}, common{};
+            if (!GetWindowRect(w, &r) || !IntersectRect(&common, &r, &mine)) continue; // on another display
+            if (w == target_) return true;
+            // Another window of the same program: the game itself when it made a new one, not a small dialog.
+            if (int64_t(common.right - common.left) * (common.bottom - common.top) * 2 >=
+                int64_t(mine.right - mine.left) * (mine.bottom - mine.top)) return true;
+        }
+        return false;
+    }
+    void keepAbove() {
+        if (sunk_ || (mode_ != Mode::Through && mode_ != Mode::Scaled) || !programAbove()) return;
+        topmost(true); // already topmost: this moves it to the top of that group
+        if (++raised_ <= 5 || raised_ % 200 == 0)
+            studio::log::info("game-mode", std::format("program was above the picture: picture on top again times={} programTopmost={} ok={}",
+                raised_, (GetWindowLongPtrW(target_, GWL_EXSTYLE) & WS_EX_TOPMOST) != 0, !programAbove()));
     }
     void setPanelHotkey(bool on) {
         if (on == panelOwned_) return;
@@ -376,6 +424,7 @@ private:
         if ((mode_ != Mode::Through && mode_ != Mode::Scaled) || monitorCapture_ || ours(fg)) return;
         if (isTarget(fg)) {
             if (sunk_) { sunk_ = false; topmost(true); log("program back in front: picture on top"); }
+            keepAbove();
             return;
         }
         // Another program on this monitor came forward (Alt+Tab, a chat window): the

@@ -48,4 +48,8 @@ HdrScreenshotResult saveHdrFrame(const std::wstring& requestedPath, gfx::D3D12De
                                  gfx::CommandSlotRing&, ID3D12Resource*, HdrScreenshotMode mode,
                                  float sourcePeakNits = 1000.0f);
 bool loadImage(const std::wstring& path, RgbaImage&);
+// A path ending in .mem is never written: saveImage keeps the picture until it is taken (once).
+// The setup tests look at a picture a second; files made each of them wait for the disk.
+bool takeMemoryImage(const std::wstring& path, RgbaImage&);
+void dropMemoryImages();
 }

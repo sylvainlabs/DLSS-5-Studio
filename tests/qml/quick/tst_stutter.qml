@@ -67,17 +67,17 @@ Item {
             studio.gameLimit = { choice: "own", next: "own", target: "game.exe", remembered: 0, understood: false }
             wait(20)
             verify(item("limit-warning").visible)
-            const apply = item("limit-apply"); verify(apply.enabled)
-            apply.clicked(); compare(studio.calls.length, 0)
-            apply.clicked(); compare(studio.calls[0], ["limit", 30, true])
+            const sw = item("limit-on"); verify(sw.enabled); verify(!item("limit-understood").visible)
+            sw.toggled(true); compare(studio.calls.length, 0)
+            verify(item("limit-understood").visible); item("limit-understood").clicked(); compare(studio.calls[0], ["limit", 30, true])
         }
         function test_an_anti_cheat_locks_the_built_in_limit() {
             studio.gameLimit = { choice: "own", next: "own", target: "game.exe", antiCheat: "EasyAntiCheat", understood: true }
             wait(20)
-            verify(!item("limit-apply").enabled); verify(item("limit-warning").text.indexOf("EasyAntiCheat") >= 0)
+            verify(!item("limit-on").enabled); verify(item("limit-warning").text.indexOf("EasyAntiCheat") >= 0)
             studio.gameLimit = { choice: "riva", next: "riva", target: "game.exe", antiCheat: "EasyAntiCheat", rivaRunning: true }
             wait(20)
-            verify(item("limit-apply").enabled); verify(!item("limit-warning").visible)
+            verify(item("limit-on").enabled); verify(!item("limit-warning").visible)
         }
         function test_rivatuner_is_offered_when_it_is_not_running() {
             studio.gameLimit = { choice: "auto", next: "own", target: "game.exe", rivaInstalled: true, rivaRunning: false }
@@ -87,8 +87,24 @@ Item {
         function test_a_limit_in_force_can_be_taken_away() {
             studio.gameLimit = { choice: "riva", next: "riva", target: "game.exe", rivaRunning: true, fps: 30, method: "riva", remembered: 30 }
             wait(20)
-            verify(!item("limit-apply").enabled); const off = item("limit-off"); verify(off.visible)
-            off.clicked(); compare(studio.calls[0], ["limit", 0, false])
+            const sw = item("limit-on"); verify(sw.checked)
+            sw.toggled(false); compare(studio.calls[0], ["limit", 0, false])
+        }
+        function test_a_limit_needs_no_button_and_waits_for_the_capture() {
+            studio.gameLimit = { choice: "riva", next: "riva", target: "game.exe", rivaRunning: true, remembered: 0 }
+            wait(20)
+            verify(!item("limit-on").checked); item("limit-quick").picked("40"); wait(500); compare(studio.calls.length, 0) // off: only chosen
+            item("limit-on").toggled(true); compare(studio.calls[0], ["limit", 40, false])
+            studio.gameLimit = { choice: "riva", next: "riva", target: "game.exe", rivaRunning: true, remembered: 40, active: false }
+            wait(20)
+            verify(item("limit-state").text.indexOf("40") >= 0); verify(!item("limit-global").visible)
+            item("limit-quick").picked("60"); item("limit-quick").picked("30"); compare(studio.calls.length, 1)
+            wait(500); compare(studio.calls.length, 2); compare(studio.calls[1], ["limit", 30, false])
+        }
+        function test_a_limit_for_every_program_is_pointed_out() {
+            studio.gameLimit = { choice: "riva", next: "riva", target: "game.exe", rivaRunning: true, global: 30 }
+            wait(20)
+            verify(item("limit-global").visible); verify(item("limit-global").text.indexOf("30") >= 0)
         }
     }
 }

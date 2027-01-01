@@ -1,6 +1,8 @@
 #include "studio/engine/LiveGpuScheduler.h"
 #include "studio/engine/TimingWindow.h"
 #include "studio/engine/FgRecoveryBudget.h"
+#include "studio/engine/AutoNrReuseController.h"
+#include "studio/engine/FgTierGovernor.h"
 #include "studio/engine/GpuOverloadGuard.h"
 #include "studio/engine/LivePairLatency.h"
 #include "studio/engine/LivePresentationTiming.h"
@@ -11,6 +13,9 @@
 #include <iostream>
 #include <memory>
 #include <atomic>
+#include <cstdio>
+#include <string>
+#include <vector>
 int main(){
     using Scheduler=studio::engine::LiveGpuScheduler;using State=Scheduler::State;
     int failures=0;auto check=[&](bool pass,const char* text){std::cout<<(pass?"PASS ":"FAIL ")<<text<<'\n';failures+=!pass;};
@@ -448,6 +453,125 @@ int main(){
         for(int i=0;i<600;++i){recent.observe(q,i%30<10?166667:333333);q+=333333;}
         check(recent.shortest()==333333,"a third of a second at 60 fps each second keeps the 30 fps beat");
     }
+    {// FgTierGovernor: 30 fps at 4X, threshold 90 % of 33.3 ms, 4.5 ms of
+     // preparation and 1.2 ms per generated frame (VFG High, 4K, RTX 5090).
+     // The multiplier follows the last seconds, never one frame.
+        using namespace studio::engine;using Seen=std::vector<unsigned>;
+        const auto keep=FgKeepPolicy::forMode(FgKeepMode::Balanced);constexpr auto vfg=studio::engine::FrameGenerationBackend::Vfg;
+        const auto run=[&](auto base,double seconds){
+            FgTierGovernor g;Seen seen;unsigned last=4;int64_t t=1000000000;
+            for(int i=0;i<int(seconds*30);++i,t+=333333){
+                const unsigned tier=g.update(t,4,33.33,vfg,keep);
+                if(tier!=last)seen.push_back(last=tier);
+                g.observe(t,base(i/30.0),4.5+1.2*double(tier-1),tier-1);
+            }
+            return seen;
+        };
+        check(run([](double){return 18.0;},20).empty(),"tier: 26 ms of 33 stays at 4X");
+        check(run([](double s){return s>5&&s<5.09?60.0:18.0;},20).empty(),"tier: three heavy frames in a row change nothing");
+        check(run([](double s){return s<5?18.0:22.6;},20)==Seen{3},"tier: 4X goes to 3X when 3X fits");
+        check(run([](double s){return s<5?18.0:26.0;},20).back()==2,"tier: and to 2X when it does not");
+        check(run([](double s){return s<5?18.0:s<10?22.6:18.0;},30)==Seen{3,4},"tier: 4X returns once the last seconds fit");
+        check(run([](double s){return std::fmod(s,6)<3?18.0:26.0;},60).size()<=8,"tier: a load that comes and goes settles instead of flipping");
+        {// 3X held at 22.6 ms of base: a late game frame now and then is no reason to go back up
+            FgTierGovernor g;int64_t t=1000000000;unsigned tier=4,ups=0;
+            for(int i=0;i<900;++i,t+=333333){
+                const unsigned next=g.update(t,4,i%40==39?51.2:33.33,vfg,keep);ups+=next>tier;tier=next;
+                g.observe(t,22.6,4.5+1.2*double(tier-1),tier-1);
+            }
+            check(tier==3&&!ups,"tier: one late game frame does not bring 4X back");
+        }
+        {// A session of 2027-01-01: 21 ms of 33, and the game loading something for half a second now and then.
+            FgTierGovernor e;int64_t t=1000000000;unsigned tier=4,changes=0;
+            for(int i=0;i<18000;++i,t+=333333){
+                const unsigned next=e.update(t,4,33.33,vfg,keep);changes+=next!=tier;tier=next;
+                e.observe(t,i%600<(i%1800<600?12:5)?36.0:12.5,4.5+1.2*double(tier-1),tier-1);
+            }
+            check(changes==0,"tier: short hitches of the game do not touch the multiplier");
+        }
+        {// Late groups all the time, cured by one frame less.
+            FgTierGovernor e;int64_t t=1000000000;unsigned tier=4;
+            for(int i=0;i<450;++i,t+=333333){tier=e.update(t,4,33.33,vfg,keep);e.observe(t,i%5==0?30.5:18.0,4.5+1.2*double(tier-1),tier-1);}
+            check(tier<4,"tier: regular late groups still bring it down");
+        }
+        {// Right at the limit: 3X looks possible from 2X and turns out 4 ms dearer. Ten minutes of it.
+            FgTierGovernor e;int64_t t=1000000000;unsigned tier=4,changes=0;
+            for(int i=0;i<18000;++i,t+=333333){
+                const unsigned next=e.update(t,4,33.33,vfg,keep);changes+=next!=tier;tier=next;
+                e.observe(t,tier>2?28.0:15.0,4.5+1.2*double(tier-1),tier-1);
+            }
+            check(changes<=18,"tier: at the limit it does not try again and again");
+        }
+        {// NR reuse Auto with 4X: one step at a time, and the multiplier only when reuse is not enough.
+            struct End{unsigned tier,level,lowest;std::string steps;int changes;};
+            const auto both=[&](auto baseAt,double nr,double seconds){
+                FgTierGovernor e;AutoNrReuseController r;r.reset(0);int64_t t=1000000000;unsigned tier=4,lowest=4;std::string steps;int changes=0;unsigned phase=0;
+                for(int i=0;i<int(seconds*30);++i,t+=333333){
+                    const double mean=e.usualCost(t,4);
+                    if(mean>0){
+                        if(r.canRelieve(mean,nr,30.0))e.hold(t+5000000);
+                        if(const auto n=r.observe(t,mean,30,nr,30.0,AutoNrReuseController::kGroupLowerFit,AutoNrReuseController::groupEarlyFit(0.9))){steps+=char('0'+*n);e.hold(t+15000000);++changes;}
+                    }
+                    e.setAveraged(r.level()>0);
+                    const unsigned next=e.update(t,4,33.33,vfg,keep);changes+=next!=tier;tier=next;lowest=std::min(lowest,tier);
+                    const unsigned every=r.level()?5-r.level():0;const bool reused=every&&++phase%every==0;
+                    e.observe(t,baseAt(i/30.0)-(reused?nr:0),4.5+1.2*double(tier-1),tier-1);
+                }
+                return End{tier,r.level(),lowest,steps,changes};
+            };
+            const auto fits=both([](double){return 17.0;},12,60);
+            check(fits.steps.empty()&&fits.tier==4,"reuse: nothing is reused while the card keeps up");
+            const auto one=both([](double s){return s<5?19.0:24.0;},12,60);
+            check(one.steps=="1"&&one.lowest==4,"reuse: 1/4 is kept when it is enough, and 4X stays");
+            const auto all=both([](double s){return s<5?19.0:26.5;},12,60);
+            check(all.steps=="123"&&all.lowest==4,"reuse: 1/4, then 1/3, then 1/2");
+            const auto heavy=both([](double s){return s<5?19.0:31.0;},8,60);
+            check(heavy.level==3&&heavy.tier<4,"reuse: the multiplier goes down when 1/2 is not enough");
+            const auto back=both([](double s){return s<5?19.0:s<20?26.5:13.0;},12,120);
+            check(back.level==0&&back.lowest==4,"reuse: back to every frame once there is room");
+            // The session of 2027-01-01, 20:12: 28 ms of 33 for minutes, and the game's busy moments on top.
+            const auto close=both([](double s){return s<5?17.0:std::fmod(s,60)<1?25.0:20.5;},12,600);
+            check(close.steps=="1"&&close.lowest==4,"reuse: close to the limit 1/4 comes early and stays");
+            {   // The same card load with a 110 % threshold: still at 80 % of 33 ms.
+                AutoNrReuseController r;r.reset(0);int64_t t=0;
+                for(;t<200000000;t+=2500000)(void)r.observe(t,28.0,30,12.0,33.33*1.1,AutoNrReuseController::kGroupLowerFit,AutoNrReuseController::groupEarlyFit(1.1));
+                check(r.level()==1,"reuse: a high threshold does not delay the first level");
+                AutoNrReuseController q;q.reset(0);for(t=0;t<200000000;t+=2500000)(void)q.observe(t,25.0,30,12.0,33.33*1.1,AutoNrReuseController::kGroupLowerFit,AutoNrReuseController::groupEarlyFit(1.1));
+                check(q.level()==0,"reuse: and below 80 % nothing is reused");
+            }
+            const auto brief=both([](double s){return std::fmod(s,30)<1.5?21.0:15.0;},12,300);
+            check(brief.steps.empty()&&brief.lowest==4,"reuse: a busy second is not enough for it");
+            const auto edge=both([](double s){return std::fmod(s,8)<4?19.0:25.0;},12,600);
+            check(edge.changes<=40,"reuse: a load that comes and goes settles");
+            std::printf("reuse: one=%s all=%s heavy=%s/%uX back=%s edge=%d\n",one.steps.c_str(),all.steps.c_str(),heavy.steps.c_str(),heavy.tier,back.steps.c_str(),edge.changes);
+        }
+        {// Between the two thresholds nothing moves.
+            FgTierGovernor e;int64_t t=1000000000;unsigned tier=4;bool low=false,moved=false;
+            for(int i=0;i<1800;++i,t+=333333){
+                tier=e.update(t,4,33.33,vfg,keep);low|=i>600&&tier==3;moved|=i>600&&tier!=3;
+                e.observe(t,i<300?22.6:19.5,4.5+1.2*double(tier-1),tier-1);
+            }
+            check(low&&!moved,"tier: a little room is not enough to go back up");
+        }
+        {// one count measured at 2X, then 4X: 3X is the line between them
+            FgTierGovernor m;m.observe(1,10,5.7,1);m.observe(2,10,8.1,3);
+            check(std::abs(m.ratio(4,3)*8.1-6.9)<0.01,"tier: the cost of 3X is learned from the counts already measured");
+        }
+        {// A 30 fps game that slows to 20 for two seconds out of six: 3X only fits while it is slow.
+            FgTierGovernor s;int64_t t=1000000000;unsigned tier=4,ups=0;
+            for(int i=0;t<1000000000+600000000;++i){
+                const double beat=(t-1000000000)%60000000>=40000000?50.0:33.33;t+=int64_t(beat*10000);
+                const unsigned next=s.update(t,4,beat,vfg,keep);ups+=next>tier;tier=next;
+                s.observe(t,25.0,4.5+1.2*double(tier-1),tier-1);
+            }
+            check(ups==0&&tier==2,"tier: a game that slows down for a moment does not raise the multiplier");
+            for(int i=0;i<600;++i){t+=500000;tier=s.update(t,4,50.0,vfg,keep);s.observe(t,25.0,4.5+1.2*double(tier-1),tier-1);}
+            check(tier==4,"tier: a game that stays slower does get it back");
+        }
+        FgTierGovernor g;check(g.update(1,2,33.33,vfg,keep)==2&&g.update(2,4,33.33,vfg,FgKeepPolicy::forMode(FgKeepMode::Protect))==4,"tier: 2X and the protect mode are left alone");
+        FgRecoveryBudget b;b.fgCost(9,1);b.complete(20,false,false,1);b.scaleFgCost(2.0/3.0);
+        check(std::abs(b.predicted(1).value_or(0)-26)<0.01,"tier: the FG estimate follows the new multiplier");
+    }
     {// FgKeepPolicy: field log 2026-12-29, RTX 5090, 30 fps at 4X. Typical groups cost
         // 27 ms; one spike to 39 ms must not end the full tier, a real overload must.
         using studio::engine::FgKeepMode;using studio::engine::FgKeepPolicy;
@@ -462,8 +586,8 @@ int main(){
         const auto own=[](int percent){return FgKeepPolicy::forMode(FgKeepMode::Custom,percent);};
         check(!spiky.sustainableForInterval(t,333333,0.3,0.0,own(75)),"a 75% threshold steps an 82% load down");
         check(spiky.sustainableForInterval(t,333333,0.3,0.0,own(97)),"a 97% threshold keeps it");
-        check(own(90).typicalLimit==balanced.typicalLimit&&own(90).spikeLimit>1.119&&own(90).spikeLimit<1.121&&own(90).missesToStepDown==balanced.missesToStepDown&&studio::engine::fgKeepPercentDefault==90,"90%, the default, is Balanced");
-        check(own(100).missesToStepDown==hold.missesToStepDown&&own(100).cooldown100ns==hold.cooldown100ns,"100% is Hold");
+        check(own(90).typicalLimit==balanced.typicalLimit&&own(90).spikeLimit>1.119&&own(90).spikeLimit<1.121&&own(90).missesToStepDown==balanced.missesToStepDown&&balanced.typicalLimit<hold.typicalLimit,"90% is Balanced");
+        check(own(100).missesToStepDown==hold.missesToStepDown&&own(100).cooldown100ns==hold.cooldown100ns&&own(100).typicalLimit==hold.typicalLimit&&std::abs(own(100).spikeLimit-hold.spikeLimit)<1e-9&&studio::engine::fgKeepPercentDefault==100&&studio::engine::fgKeepMode()==FgKeepMode::Hold,"100%, the default, is Hold");
         check(own(5).typicalLimit==own(60).typicalLimit&&own(500).typicalLimit==own(110).typicalLimit,"the threshold is clamped to 60-110%");
         check(std::abs(balanced.reduceAtMs(20.0,0.5)-17.5)<1e-9&&std::abs(own(110).reduceAtMs(20.0,0.0)-22.0)<1e-9,"the gauge mark is the threshold less the presentation");
         check(protect.reduceAtMs(20.0,0.0)>20.0&&balanced.reduceAtMs(0.0,0.0)<0&&balanced.reduceAtMs(1.0,5.0)<0,"no mark without a usable budget");

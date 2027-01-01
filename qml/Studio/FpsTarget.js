@@ -15,11 +15,28 @@ function reachable(target, content, max, choices) {
     const list = choices.filter(v => v < target && multiplier(v, content, max) > 0)
     return list.length ? Math.max.apply(null, list) : Math.round(content)
 }
+// Halving: what the machine can hold is somewhere on a list of setups, from the lightest (0) to
+// the heaviest. The middle one first; every run rules out one side, so nothing heavier than a setup
+// that failed is ever measured. A card with a lot of room goes straight to the top, one that is
+// far off straight to the bottom.
+function halvingStart(count) { return { low: 0, high: count - 1, at: Math.floor((count - 1) / 2), best: -1 } }
+function halvingNext(s, r, target) {
+    if (r.pass) {
+        s.best = s.at; s.low = s.at + 1
+        if (r.gpu > 85) s.high = s.at // no room for anything heavier
+        s.at = s.low > s.high ? -1 : r.gpu >= 0 && r.gpu < 55 ? s.high : Math.ceil((s.low + s.high) / 2)
+    } else {
+        s.high = s.at - 1
+        s.at = s.low > s.high ? -1 : r.fps < target * 0.6 ? s.low : Math.floor((s.low + s.high) / 2)
+    }
+    return s.at
+}
 // Quality steps, the least visible first: a smaller NR size, then the light NR model.
 // Measured on faces at 4K: 90 % is 43 dB from full size, 80 % is 41 dB, 70 % is 38 dB.
+// Few and far apart: 90 % and 70 % cost a run each and hardly change the answer.
 function qualitySteps(size, performance) {
     const from = size > 0 ? size : 100
-    const list = [90, 80, 70].filter(s => s < from).map(s => ({ sizePercent: s }))
+    const list = [80].filter(s => s < from).map(s => ({ sizePercent: s }))
     if (!performance) list.push({ sizePercent: Math.min(65, from), performance: 1 })
     if (from > 50) list.push(performance ? { sizePercent: 50 } : { sizePercent: 50, performance: 1 })
     return list
@@ -41,11 +58,20 @@ function holds(r, target) {
     return !!r && !r.overload && r.fps >= target * 0.97 && (!(r.low1 > 0) || r.low1 >= target * 0.75)
         && !(r.stepDownSec >= 1) && !(r.expiredPct >= 2) && !(r.gpu >= gpuFull) && !(provenStutters(r) > 30)
 }
+// Everything is held, only the GPU has no reserve: the normal state of a small card under a game
+// that is not limited. Accepted when nothing lighter leaves a reserve either.
+function holdsFull(r, target) { return !!r && r.gpu >= gpuFull && holds(Object.assign({}, r, { gpu: 0 }), target) }
+// The average rate is held with a GPU that has room left: what is uneven comes from the game or
+// the screen, and no other way of generating frames would change it.
+function roughOutside(r, target) {
+    return !!r && !r.overload && !r.unmeasuredRhythm && r.fps >= target * 0.97 && !(r.stepDownSec >= 1) && !(r.expiredPct >= 2) && r.gpu >= 0 && r.gpu < 70
+}
 // Whether a run can end before its full time: the rate is far too low, or every limit is held
 // with room to spare. Anything close to a limit keeps its full time.
 function settled(r, seconds, least) {
     if (!r || seconds < 3 || !(r.target > 0)) return false
     if (r.fps < r.target * 0.85) return true
+    if (r.rough && seconds >= 6) return true
     return seconds >= least && r.pass === true && !(r.stuttersPerMin > 15) && !(r.gpu >= 93)
 }
 // Whether less NR work can help a setup that missed: with a GPU that has room left, the

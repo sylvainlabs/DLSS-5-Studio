@@ -185,6 +185,27 @@ Logger::AsyncStats Logger::asyncStats()
     return {pending_.size(),queuedBytes_,highWaterBytes_,dropped_};
 }
 
+void Logger::setTelemetryInterval(unsigned seconds)
+{
+    std::lock_guard lock(mutex_);
+    telemetryMs_=uint64_t(seconds)*1000;telemetryAt_.clear();telemetryHeld_.clear();
+}
+
+bool Logger::holdTelemetry(const char* component,const std::string& message,std::string& line)
+{
+    static constexpr std::string_view kinds[]={"frame-flow","capture-timing","display-stats","display-latency","present-cost","present-contract","fg-reasons",
+        "live-fg-admission","live-anchor","fg-validity","frame-rate","fg-deadline","fg-drops","player-timing","reflex-marker"};
+    if(std::find(std::begin(kinds),std::end(kinds),std::string_view(component))==std::end(kinds))return false;
+    // The words before the first number tell apart the lines and states one component writes.
+    auto key=std::string(component)+' '+message.substr(0,std::min<size_t>(message.find_first_of("0123456789"),24));
+    const auto now=GetTickCount64();
+    const auto [at,first]=telemetryAt_.try_emplace(std::move(key),now);
+    if(first||now-at->second>=telemetryMs_){at->second=now;return false;}
+    telemetryHeld_.push_back(std::move(line));
+    if(telemetryHeld_.size()>120)telemetryHeld_.pop_front();
+    return true;
+}
+
 void Logger::write(LogLevel level, const char* component, const std::string& message)
 {
     const unsigned long threadId = GetCurrentThreadId();
@@ -211,6 +232,14 @@ void Logger::write(LogLevel level, const char* component, const std::string& mes
         pendingEvent=std::move(event);
     }
     std::unique_lock lock(mutex_);
+    if(telemetryMs_){
+        if(level==LogLevel::Info&&holdTelemetry(component,message,line))return;
+        if(level==LogLevel::Error&&!telemetryHeld_.empty()){
+            std::string before;
+            for(const auto& held:telemetryHeld_){before+=held;before+='\n';}
+            telemetryHeld_.clear();line=before+line;
+        }
+    }
     if(pendingEvent){latestProblem_=pendingEvent->component+": "+pendingEvent->message;diagnostics_.add(std::move(*pendingEvent));}
     if(async_){
         // Bounded in both line count and bytes, including a single huge event.

@@ -5,8 +5,23 @@ namespace studio::ui {
 // Keyboard/gamepad input can still belong to the foreground capture target.
 enum class GameInputMode { Off, Panel, Through, Scaled };
 
-constexpr bool gameViewportScaled(bool fill, int aspectMode) {
-    return fill || aspectMode != 0;
+// aspectMode 1 (original pixels) keeps the picture exactly over the game: the choice for
+// games played with a visible pointer, since clicks then land where they are seen.
+constexpr bool gameViewportScaled(bool fill, int aspectMode, bool smaller = false) {
+    return fill || aspectMode > 1 || (aspectMode == 0 && smaller);
+}
+
+// The game's picture (x, y, w, h from the screen's corner) leaves room on a screen of
+// screenW x screenH: shown as large as it fits, centred. False when it covers the screen, or
+// already sits where it would be shown: clicks can then keep going straight through.
+constexpr bool gamePictureSmaller(int x, int y, int w, int h, int screenW, int screenH) {
+    constexpr int slack = 8;
+    if (w < 16 || h < 16 || screenW < 16 || screenH < 16) return false;
+    if (w >= screenW - slack && h >= screenH - slack) return false;
+    const double byWidth = double(screenW) / w, byHeight = double(screenH) / h;
+    const double scale = byWidth < byHeight ? byWidth : byHeight;
+    const auto near8 = [](double a, double b) { return a - b <= slack && b - a <= slack; };
+    return !(near8(w * scale, w) && near8(h * scale, h) && near8(x, (screenW - w) / 2.0) && near8(y, (screenH - h) / 2.0));
 }
 
 constexpr GameInputMode gameInputMode(bool session, bool fullscreen, bool refused,

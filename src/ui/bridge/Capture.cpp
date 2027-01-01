@@ -911,7 +911,7 @@ void QmlPlayerBridge::openSourceUri(const std::wstring& uri, const std::wstring&
     impl_->screenFillActive = screenFill;
     // Honor the dialog's initial viewport before input can be taken over.
     // Later explicit aspect choices still replace this session preset.
-    if (!impl_->gameModeUri.empty() && uri == impl_->gameModeUri) impl_->aspectMode = 0;
+    if (!impl_->gameModeUri.empty() && uri == impl_->gameModeUri) impl_->aspectMode = screenOptions().value("align").toBool() ? 1 : 0;
     const bool screen = uri.starts_with(L"screen:");
     studio::log::info("capture-ui", "open uri " + QString::fromStdWString(uri).toStdString());
     openAfterLivePage(screen ? tr("正在开始屏幕捕获…") : tr("正在打开采集设备 · %1").arg(utf8Of(label)), [this, uri, startupFullscreen] {
@@ -1045,7 +1045,7 @@ QVariantList QmlPlayerBridge::screenTargets() const {
     return out;
 }
 QVariantMap QmlPlayerBridge::screenOptions() const {
-    QVariantMap d{{"kind", 0}, {"method", 0}, {"fps", 0}, {"cursor", true}, {"client", true}, {"noframe", false}, {"hdrwin", false}, {"fill", false}, {"passthrough", false},
+    QVariantMap d{{"kind", 0}, {"method", 0}, {"fps", 0}, {"cursor", true}, {"client", true}, {"noframe", false}, {"hdrwin", false}, {"fill", false}, {"align", false}, {"passthrough", false},
                   {"left", 0}, {"top", 0}, {"right", 0}, {"bottom", 0}};
     const auto saved = impl_->prefs.value("screen").toMap();
     for (auto it = saved.begin(); it != saved.end(); ++it) if (d.contains(it.key())) d[it.key()] = it.value();
@@ -1077,7 +1077,7 @@ bool QmlPlayerBridge::setScreenOption(const QString& key, const QVariant& value)
         if (value.toBool() == found) choices.remove(program); else choices[program] = value.toBool();
         impl_->prefs["screenHdr"] = choices;
     } else if (key == QLatin1String("cursor") || key == QLatin1String("client") ||
-               key == QLatin1String("noframe") || key == QLatin1String("fill") || key == QLatin1String("passthrough")) {
+               key == QLatin1String("noframe") || key == QLatin1String("fill") || key == QLatin1String("align") || key == QLatin1String("passthrough")) {
         saved[key] = value.toBool();
     } else return false;
     impl_->prefs["screen"] = saved;
@@ -1173,6 +1173,10 @@ bool QmlPlayerBridge::openScreenCapture(bool cropPreview, bool game) {
     if (gameMode()) { updateGameGeometry(); updateGameMode(); emit gameModeChanged(); }
     emit compareChanged();
     if(!cropPreview) rememberSource(QStringLiteral("screen"), screenTargetLabel());
+    if (!cropPreview && value.kind == source::ScreenTargetKind::Window) {
+        DWORD pid = 0; GetWindowThreadProcessId(reinterpret_cast<HWND>(value.target), &pid);
+        startGameLimit(pid);
+    }
     return true;
 }
 bool QmlPlayerBridge::applyScreenCrop(int left,int top,int right,int bottom) {
@@ -1195,7 +1199,7 @@ bool QmlPlayerBridge::gameMode() const { return impl_->gameModeSessionId != 0; }
 bool QmlPlayerBridge::passthroughActive() const { return impl_->passthroughShown; }
 bool QmlPlayerBridge::gameInputActive() const { return impl_->gameInputShown; }
 bool QmlPlayerBridge::gameScaledPreview() const {
-    return gameMode() && (impl_->gameElsewhere || ui::gameViewportScaled(impl_->screenFillActive, impl_->aspectMode) || previewRotation()!=0);
+    return gameMode() && (impl_->gameElsewhere || ui::gameViewportScaled(impl_->screenFillActive, impl_->aspectMode, impl_->gameSmaller) || previewRotation()!=0);
 }
 QRectF QmlPlayerBridge::gameVideoRect() const { return impl_->gameVideoRect; }
 void QmlPlayerBridge::attachMainWindow(qulonglong nativeHandle) {
@@ -1206,6 +1210,28 @@ void QmlPlayerBridge::attachMainWindow(qulonglong nativeHandle) {
 void QmlPlayerBridge::updateGameGeometry() {
     if (!gameMode() || !impl_->presentation.fullscreen || !impl_->gameWindow) return;
     RECT r=impl_->game.pictureBounds();
+    {
+        // Smaller than the screen: as large as it fits. The first reading counts at once, a later
+        // change twice in a row: the window moves and loses its frame just after the start.
+        auto& i=*impl_;
+        POINT corner{};
+        MONITORINFO screen{sizeof(screen)};
+        if (r.right>r.left && GetMonitorInfoW(i.gameMonitor,&screen) && ClientToScreen(reinterpret_cast<HWND>(i.gameWindow->winId()),&corner)) {
+            const auto& m=screen.rcMonitor;
+            const bool smaller=!i.gameElsewhere&&ui::gamePictureSmaller(r.left+corner.x-m.left,r.top+corner.y-m.top,r.right-r.left,r.bottom-r.top,m.right-m.left,m.bottom-m.top);
+            i.gameSmallerBeats=smaller!=i.gameSmaller?i.gameSmallerBeats+1:0;
+            if (i.gameSmallerBeats>=(i.gameSmallerKnown?2:1)) {
+                i.gameSmaller=smaller; i.gameSmallerBeats=0;
+                studio::log::info("game-mode", std::format("picture {} game={}x{} screen={}x{}",smaller?"enlarged to the screen":"over the game",
+                    r.right-r.left,r.bottom-r.top,m.right-m.left,m.bottom-m.top));
+                emit gameModeChanged();
+            }
+            i.gameSmallerKnown=true;
+        }
+        const bool held=gameScaledPreview()&&!i.gameElsewhere&&i.game.pointerHeld();
+        i.gamePointerBeats=held!=i.gamePointerHeld?i.gamePointerBeats+1:0;
+        if (i.gamePointerBeats>=2) { i.gamePointerHeld=held; i.gamePointerBeats=0; }
+    }
     if (gameScaledPreview()) {
         const HWND main = reinterpret_cast<HWND>(impl_->gameWindow->winId());
         POINT origin{};
@@ -1265,8 +1291,11 @@ void QmlPlayerBridge::updateGameMode() {
     }
     if (!i.presentation.fullscreen) i.gameRefused = false;
     Mode want = ui::gameInputMode(i.gameModeSessionId != 0, i.presentation.fullscreen,
-                                  i.gameRefused, i.gamePanelOpen, gameScaledPreview());
-    if (want!=Mode::Off && i.gameVideoRect.isEmpty()) updateGameGeometry();
+                                  i.gameRefused, i.gamePanelOpen, gameScaledPreview() && !i.gamePointerHeld);
+    if (want!=Mode::Off && i.gameVideoRect.isEmpty()) {
+        updateGameGeometry(); // also says whether the picture is enlarged
+        if (want!=Mode::Panel) want = gameScaledPreview() && !i.gamePointerHeld ? Mode::Scaled : Mode::Through;
+    }
     // A listener failure holds until fullscreen is left.
     if (want != Mode::Off && i.game.mode() == Mode::Off && !i.game.arm()) { i.gameRefused = true; want = Mode::Off; }
     if (want != i.game.mode()) {
@@ -1277,13 +1306,13 @@ void QmlPlayerBridge::updateGameMode() {
         if (through != i.passthroughShown || input != i.gameInputShown) {
             i.passthroughShown = through; i.gameInputShown = input; emit gameModeChanged();
         }
-        if (want == Mode::Scaled && !i.gameElsewhere && i.game.mode() != Mode::Panel)
-            emit notice(tr("全屏缩放已启用：键盘和手柄控制源窗口，鼠标点击已拦截以免错位；需要鼠标穿透时切回贴合原窗口"), false);
+        if (want == Mode::Scaled && !i.gameElsewhere && i.game.mode() != Mode::Panel && std::exchange(i.gameScaleTold, i.gameModeSessionId) != i.gameModeSessionId)
+            emit notice(tr("画面已放大到全屏：键盘和手柄照常使用。指针可见时，鼠标点击会被拦截以免点错位置；需要用鼠标点击时，请在捕获窗口里选择「贴合原窗口」"), false);
         i.game.apply(want);
     }
     const bool mode = i.gameModeSessionId != 0;
     if ((!mode || !i.presentation.fullscreen) && !i.gameVideoRect.isEmpty()) {
-        i.gameVideoRect={}; emit gameModeChanged();
+        i.gameVideoRect={}; i.gameSmaller=i.gameSmallerKnown=i.gamePointerHeld=false; i.gameSmallerBeats=i.gamePointerBeats=0; emit gameModeChanged();
     }
     if (mode != i.gameModeShown) { i.gameModeShown = mode; emit gameModeChanged(); }
 }

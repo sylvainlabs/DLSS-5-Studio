@@ -2058,23 +2058,23 @@ VPage {
                         objectName: "node-fg-keep-mode"
                         options: [{id:"0", label:qsTr("保护")}, {id:"1", label:qsTr("均衡")}, {id:"2", label:qsTr("尽量保持")},
                                   {id:"3", label:qsTr("自定义")}]
-                        current: String(studio.preferences.fgKeepMode ?? 1)
+                        current: String(studio.preferences.fgKeepMode ?? 2)
                         onPicked: id => studio.setPreference("fgKeepMode", Number(id))
                     }
                 }
                 VRow {
                     objectName: "node-fg-keep-threshold"
-                    value: Number(studio.preferences.fgKeepPercent ?? 90) + "%"
-                    visible: studio.fgMultiplier >= 3 && Number(studio.preferences.fgKeepMode ?? 1) === 3
+                    value: Number(studio.preferences.fgKeepPercent ?? 100) + "%"
+                    visible: studio.fgMultiplier >= 3 && Number(studio.preferences.fgKeepMode ?? 2) === 3
                     label: qsTr("降倍阈值")
-                    hint: qsTr("一组补帧的常用耗时占可用时间的比例超过此值就降低倍率。数值越高，3X / 4X 保持得越久，但更容易卡顿；越低，越早降到 2X。默认 90%。")
+                    hint: qsTr("一组补帧的常用耗时占可用时间的比例超过此值就降低倍率。数值越高，3X / 4X 保持得越久，但更容易卡顿；越低，越早降到 2X。默认 100%。")
                     VSlider {
                         objectName: "node-fg-keep-percent"
                         implicitWidth: 160
                         from: 60; to: 110; stepSize: 1
-                        value: Number(studio.preferences.fgKeepPercent ?? 90)
+                        value: Number(studio.preferences.fgKeepPercent ?? 100)
                         valueFromModel: true
-                        resettable: true; defaultValue: 90
+                        resettable: true; defaultValue: 100
                         onMoved: v => studio.setPreference("fgKeepPercent", Math.round(v))
                     }
                 }

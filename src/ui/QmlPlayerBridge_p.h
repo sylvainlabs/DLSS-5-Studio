@@ -532,8 +532,13 @@ struct QmlPlayerBridge::Impl {
     perfdiag::LoadSampler loadSampler;
     std::shared_ptr<limiter::Service> limiter = std::make_shared<limiter::Service>();
     QVariantMap limit;             // {fps, program, method, error}: what is in force, or why not
-    bool limitBusy = false, limitRestored = false;
+    bool limitBusy = false;
+    bool limitActive = false;      // a capture is running or starting: the game's limit belongs in force
+    bool limitTried = false;       // this one was refused or failed: not again before a change
+    bool limitLeaving = false;     // another program is captured now: the old one is let go first
+    bool limitRenew = false;       // another method was chosen
     unsigned limitIdle = 0, limitPid = 0;
+    int limitGlobal = -1;          // RivaTuner's limit for every program, as last seen
     QString limitProgram, limitAntiCheat;
     uint64_t stutterSession = 0;
     unsigned stutterTicks = 0;
@@ -864,6 +869,7 @@ struct QmlPlayerBridge::Impl {
     std::chrono::steady_clock::time_point autoHdrPendingSince{},autoHdrCooldownUntil{};
     DisplayEventFilter displayEventFilter;
     std::atomic<double> gpuUtil{-1.0};
+    std::mutex gpuHogMutex; QString gpuHog;  // another program that fills the card (GpuHog.h)
     // Hardware adapters in Windows' high-performance order (discrete first). The
     // sampler only counts engines of the adapter whose LUID is in gpuMonitorLuid
     // (0: every adapter, the old behaviour, used only when none was found).
@@ -940,6 +946,9 @@ struct QmlPlayerBridge::Impl {
     bool gameModeLive = false, gamePanelOpen = false, gameRefused = false;
     bool gameModeShown = false, passthroughShown = false, gameInputShown = false;
     QRectF gameVideoRect;
+    bool gameSmaller = false, gameSmallerKnown = false, gamePointerHeld = false; // game mode: enlarged picture, see GameModePolicy.h
+    int gameSmallerBeats = 0, gamePointerBeats = 0;
+    uint64_t gameScaleTold = 0;
     QPointer<QWindow> gameWindow;
     bool gameElsewhere = false; // the captured game is on another display than the picture
     HMONITOR gameMonitor = nullptr;

@@ -121,6 +121,7 @@ struct PlayerSnapshot {
     // chooses the level, the level (0 infers every frame, 1/2/3 reuse one
     // frame in every 4/3/2), frames reused so far, and why a requested mode is
     // not running (ASCII reason from EnhanceGraph::nrReuseIneligibility).
+    bool captureRelief=false; // every second picture of a 60 FPS game, because the GPU cannot take them all
     bool nrReuseActive=false,nrReuseAutomatic=false;
     uint32_t nrReuseLevel=0;
     uint64_t nrReuseFrames=0;

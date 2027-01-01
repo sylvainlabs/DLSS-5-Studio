@@ -120,6 +120,9 @@ int wmain(int argc, wchar_t** argv)
     full.enableNvofStandalone = full.enableNr;
     full.runtimeAbsPath = runtime::localRuntimeDirectory().wstring();
     auto reused = full;
+    // Auto infers every frame until told otherwise. Without the reuse pass the last layer is fused
+    // into the final output, and the texture read back here stays black.
+    full.nrReusePreview = true; full.nrReuse = engine::NrReuseMode::Auto;
     reused.nrReusePreview = true; reused.nrReuse = engine::NrReuseMode::Half;
     std::cout << "source=" << info.width << 'x' << info.height << " fps=" << info.averageFps << std::endl;
 
@@ -151,8 +154,18 @@ int wmain(int argc, wchar_t** argv)
                 for (unsigned c = 0; c < 3; ++c) encoded[p * 3 + c] = uint8_t(std::lround(srgb8(out[p * 4 + c])));
             // How much NR itself changes the picture, as a scale for the reuse difference.
             std::vector<float> input; unsigned iw = 0, ih = 0;
-            if (!desc.nrReusePreview && i >= 2 && readback(ctx, ring, graph.diagnosticNrLayerInput(0), input, iw, ih) && iw == w && ih == h) {
+            if (desc.nrReuse == engine::NrReuseMode::Auto && i >= 2 && readback(ctx, ring, graph.diagnosticNrLayerInput(0), input, iw, ih) && iw == w && ih == h) {
                 double change = 0;
+                // STUDIO_PROBE_RAW=1: NR's input and output of every frame, 16 bits a channel, to try other ways of reusing offline.
+                if (GetEnvironmentVariableW(L"STUDIO_PROBE_RAW", nullptr, 0)) {
+                    const auto raw = [&](const wchar_t* name, const std::vector<float>& px) {
+                        std::vector<uint16_t> v(size_t(w) * h * 3);
+                        for (size_t p = 0; p < size_t(w) * h; ++p)
+                            for (unsigned c = 0; c < 3; ++c) v[p * 3 + c] = uint16_t(std::lround(srgb8(px[p * 4 + c]) * 257));
+                        std::ofstream(directory / (std::to_wstring(i) + name), std::ios::binary).write(reinterpret_cast<const char*>(v.data()), std::streamsize(v.size() * 2));
+                    };
+                    raw(L"-in.raw", input); raw(L"-out.raw", out);
+                }
                 for (size_t p = 0; p < size_t(w) * h; ++p)
                     for (unsigned c = 0; c < 3; ++c) change += std::abs(double(encoded[p * 3 + c]) - std::lround(srgb8(input[p * 4 + c])));
                 pass.nrChange += change / (double(w) * h * 3); ++pass.nrChangeFrames;

@@ -1515,15 +1515,15 @@ VPage {
                             value: Math.round(perfThresholdSlider.value) + "%"
                             label: qsTr("性能阈值")
                             hintBelow: true
-                            hint: qsTr("一组补帧的常用耗时占可用时间的比例超过此值就降低倍率。数值越高，3X / 4X 保持得越久，但更容易卡顿；越低，越早降到 2X。默认 90%。")
+                            hint: qsTr("一组补帧的常用耗时占可用时间的比例超过此值就降低倍率。数值越高，3X / 4X 保持得越久，但更容易卡顿；越低，越早降到 2X。默认 100%。")
                             VSlider {
                                 id: perfThresholdSlider; objectName: "set-perf-threshold-percent"
                                 implicitWidth: 160
                                 from: 60; to: 110; stepSize: 1
-                                readonly property int mode: Number(studio.preferences.fgKeepMode ?? 1)
-                                value: mode === 3 ? Number(studio.preferences.fgKeepPercent ?? 90) : mode === 1 ? 90 : 100
+                                readonly property int mode: Number(studio.preferences.fgKeepMode ?? 2)
+                                value: mode === 3 ? Number(studio.preferences.fgKeepPercent ?? 100) : mode === 1 ? 90 : 100
                                 valueFromModel: true
-                                resettable: true; defaultValue: 90
+                                resettable: true; defaultValue: 100
                                 onMoved: v => {
                                     studio.setPreference("fgKeepPercent", Math.round(v))
                                     if (mode !== 3) studio.setPreference("fgKeepMode", 3)

@@ -452,6 +452,7 @@ class QmlPlayerBridge : public QObject {
     Q_PROPERTY(bool nrTemporal READ nrTemporal WRITE setNrTemporal NOTIFY settingsChanged)
     Q_PROPERTY(double nrHoldStrength READ nrHoldStrength WRITE setNrHoldStrength NOTIFY settingsChanged)
     Q_PROPERTY(int nrReuseMode READ nrReuseMode WRITE setNrReuseMode NOTIFY settingsChanged)
+    Q_PROPERTY(bool captureRelief READ captureRelief NOTIFY mediaStateChanged)
     Q_PROPERTY(bool nrReuseActive READ nrReuseActive NOTIFY mediaStateChanged)
     Q_PROPERTY(QString nrReuseStatus READ nrReuseStatus NOTIFY mediaStateChanged)
     Q_PROPERTY(double nrHoldTolerance READ nrHoldTolerance WRITE setNrHoldTolerance NOTIFY settingsChanged)
@@ -554,6 +555,7 @@ class QmlPlayerBridge : public QObject {
     Q_PROPERTY(double audioCompensationMs READ audioCompensationMs NOTIFY telemetryChanged)
     // Performance orbs and the status light (1.4.4 live status dashboard).
     Q_PROPERTY(double gpuUtilization READ gpuUtilization NOTIFY perfChanged)
+    Q_PROPERTY(QString gpuHog READ gpuHog NOTIFY perfChanged)
     Q_PROPERTY(bool gpuUtilizationKnown READ gpuUtilizationKnown NOTIFY perfChanged)
     // Time the application adds to a live picture: capture to display, mean and P95 of the last second; -1 = no sample.
     Q_PROPERTY(double addedDelayMs READ addedDelayMs NOTIFY perfChanged)
@@ -1276,6 +1278,7 @@ public:
     double nrHoldStrength() const;
     int nrReuseMode() const;
     void setNrReuseMode(int value);
+    bool captureRelief() const;
     bool nrReuseActive() const;
     QString nrReuseStatus() const;
     void setNrHoldStrength(double value);
@@ -1439,6 +1442,7 @@ public:
     bool audioSyncLive() const;
     double audioCompensationMs() const;
     double gpuUtilization() const;
+    QString gpuHog() const;
     bool gpuUtilizationKnown() const;
     double addedDelayMs() const;
     double addedDelayP95Ms() const;
@@ -1672,7 +1676,7 @@ public:
     QVariantMap dayNight() const;
     QVariantMap stutter() const;
     QVariantMap gameLimit() const;
-    Q_INVOKABLE void setGameLimit(int fps, bool understood = false); // 0 = none
+    Q_INVOKABLE void setGameLimit(int fps, bool understood = false); // for this game, whenever it is captured; 0 = none
     Q_INVOKABLE void openRivaTuner();                                // starts it, or opens its download page
     Q_INVOKABLE void setGameLimitMethod(const QString& method);       // auto | riva | own
     Q_INVOKABLE QVariantList stutterHistory(int seconds) const; // oldest first, one entry a second
@@ -2087,6 +2091,11 @@ private:
     void tickDayNight();
     void tickStutter();
     void tickGameLimit();
+    void startGameLimit(unsigned long pid); // with the capture
+    void aimGameLimit(unsigned long pid);
+    void endGameLimit();                    // and gone with it
+    void followGameLimit();                 // brings what is in force to what is wanted
+    void driveGameLimit(int fps);
     QString limitMethod() const;
     void undoStutterStep(bool all = false);
     bool applyStutterStep(diagnostics::StutterStep step);

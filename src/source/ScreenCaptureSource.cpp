@@ -504,8 +504,15 @@ struct ScreenCaptureSource::Impl {
         resizedAt=host100ns();resizeNeedsFrame=true;
         log::info("screen",std::format("capture size {}x{} after resizing settled",poolSize.Width,poolSize.Height));
     }
+    bool pictureWanted=false;
+    int64_t pictureAskedAt=0;
+    // Quiet for a while, and not asked again at once.
+    bool mustAsk(int64_t now){
+        if(!pictureWanted||now-lastFrameHost<settle100ns||now-pictureAskedAt<10000000)return false;
+        pictureAskedAt=now;return true;
+    }
     void recoverStaticResize(int64_t now){
-        if(!resizeNeedsFrame||now-resizedAt<settle100ns)return;
+        if(!(resizeNeedsFrame&&now-resizedAt>=settle100ns)&&!mustAsk(now))return;
         // Recreate discards pending frames and WGC need not issue another for a
         // static window. Restart this session once, after a grace period, to
         // obtain a real new-size frame. Never repaint the target or fabricate
@@ -520,7 +527,7 @@ struct ScreenCaptureSource::Impl {
         if(borderDisabled)session.IsBorderRequired(false);
         applyMinUpdateInterval();
         session.StartCapture();wasWaiting=true;
-        log::info("screen","restarted WGC session once for a static resized target");
+        log::info("screen","restarted WGC session for a picture of a still target");
     }
     // Client-area crop, recomputed when the window's size or frame style changes.
     Insets insets;
@@ -634,7 +641,7 @@ struct ScreenCaptureSource::Impl {
     }
     std::array<std::shared_ptr<Surface>,6> slots;
     AVFrame* frame=nullptr;
-    uint64_t signal=0,sequence=0;int64_t lastPts=0,nextPts=0,clockOffset=0,lastColorCheck=0;
+    unsigned missed=0;uint64_t signal=0,sequence=0;int64_t lastPts=0,nextPts=0,clockOffset=0,lastColorCheck=0;
     DWORD targetPid=0;bool hdr=false,wasWaiting=false,exclusion=false;
     // The captured window is on a virtual desktop that is not shown (checked once a
     // second, without COM) and the host time of the last delivered frame.
@@ -875,7 +882,10 @@ SourceReadStatus ScreenCaptureSource::read(pipeline::FramePacket& packet,const A
         struct FrameLease {Direct3D11CaptureFrame& frame;~FrameLease(){if(frame)try{frame.Close();}catch(...){}}} frameLease{captured};
         struct DupLease {IDXGIOutputDuplication* value=nullptr;~DupLease(){if(value)value->ReleaseFrame();}} lease;
         if(p.duplication){DXGI_OUTDUPL_FRAME_INFO fi{};ComPtr<IDXGIResource> resource;const auto hr=p.duplication->AcquireNextFrame(0,&fi,&resource);
-            if(hr==DXGI_ERROR_WAIT_TIMEOUT)return SourceReadStatus::Waiting;
+            if(hr==DXGI_ERROR_WAIT_TIMEOUT){
+                if(p.mustAsk(now)){p.duplication.Reset();p.startDuplication();p.wasWaiting=true;}
+                return SourceReadStatus::Waiting;
+            }
             if(hr==DXGI_ERROR_ACCESS_LOST){p.duplication.Reset();p.startDuplication();p.wasWaiting=true;return SourceReadStatus::Waiting;}
             check(hr,"AcquireNextFrame");lease.value=p.duplication.Get();check(resource.As(&texture),"duplication texture");
             if(!fi.LastPresentTime.QuadPart)return SourceReadStatus::Waiting;
@@ -886,7 +896,7 @@ SourceReadStatus ScreenCaptureSource::read(pipeline::FramePacket& packet,const A
             for(int i=0;i<poolFrames;++i){
                 auto next=p.pool.TryGetNextFrame();if(!next){p.backlogRun=0;break;}
                 ++p.metrics.received;
-                if(captured){captured.Close();++p.metrics.dropped;}
+                if(captured){captured.Close();++p.metrics.dropped;++p.missed;}
                 captured=std::move(next);
                 // The rest stays queued: wake the engine again without waiting for a new frame.
                 if(!newestOnly){++p.backlogRun;if(p.frameEvent)SetEvent(p.frameEvent);break;}
@@ -914,7 +924,7 @@ SourceReadStatus ScreenCaptureSource::read(pipeline::FramePacket& packet,const A
         unsigned w=std::min(td.Width,unsigned(p.poolSize.Width)),h=std::min(td.Height,unsigned(p.poolSize.Height));
         if(w<=p.cropX()||h<=p.cropY()){p.message=L"窗口小于裁剪范围，等待尺寸恢复";p.wasWaiting=true;return SourceReadStatus::Waiting;}
         w-=p.cropX();h-=p.cropY();
-        av_frame_unref(p.frame);auto slot=p.acquire(w,h);if(!slot){++p.metrics.dropped;return SourceReadStatus::Waiting;}
+        av_frame_unref(p.frame);auto slot=p.acquire(w,h);if(!slot){++p.metrics.dropped;++p.missed;return SourceReadStatus::Waiting;}
         p.sampleBrightness(texture.Get(),p.cropLeft(),p.cropTop(),w,h);
         D3D11_BOX box{p.cropLeft(),p.cropTop(),0,p.cropLeft()+w,p.cropTop()+h,1};p.context->CopySubresourceRegion(slot->producer.Get(),0,0,0,0,texture.Get(),0,&box);
         check(p.context->Signal(p.producerFence.Get(),++p.signal),"producer Signal");p.context->Flush();
@@ -922,7 +932,10 @@ SourceReadStatus ScreenCaptureSource::read(pipeline::FramePacket& packet,const A
         p.frame->buf[0]=av_buffer_create(reinterpret_cast<uint8_t*>(owner),sizeof(*owner),[](void*,uint8_t* bytes){delete reinterpret_cast<std::shared_ptr<Surface>*>(bytes);},nullptr,0);
         if(!p.frame->buf[0]){delete owner;throw std::bad_alloc();}
         p.frame->data[0]=reinterpret_cast<uint8_t*>(slot->producer.Get());p.frame->format=AV_PIX_FMT_D3D11;p.frame->width=int(w);p.frame->height=int(h);p.frame->pts=pts;
-        packet={};packet.sequence=++p.sequence;packet.pts={pts,10000000};packet.duration=p.lastPts?pipeline::Rational{pts-p.lastPts,10000000}:pipeline::Rational{p.info.nominalRateDen,p.info.nominalRateNum};
+        packet={};packet.sequence=++p.sequence;p.pictureWanted=false;
+        // No more than the limit allows: a 165 FPS program at a 60 limit runs at 60 for us.
+        if(p.missed&&p.lastPts&&p.interval()>0)packet.missedBefore=std::min<unsigned>(p.missed,unsigned(std::max<int64_t>(0,(pts-p.lastPts+p.interval()/2)/p.interval()-1)));
+        p.missed=0;packet.pts={pts,10000000};packet.duration=p.lastPts?pipeline::Rational{pts-p.lastPts,10000000}:pipeline::Rational{p.info.nominalRateDen,p.info.nominalRateNum};
         packet.sourceKind=pipeline::SourceKind::ScreenCapture;packet.colorInfo=p.info.color;
         packet.arrivalHost100ns=host100ns();packet.decodedHost100ns=packet.arrivalHost100ns;
         if(p.sequence==1)packet.flags|=uint32_t(pipeline::FrameFlagBits::Open);
@@ -930,7 +943,11 @@ SourceReadStatus ScreenCaptureSource::read(pipeline::FramePacket& packet,const A
             packet.flags|=uint32_t(pipeline::FrameFlagBits::Resize);
             p.info.width=w;p.info.height=h;p.info.displayAspect=double(w)/h;
         }
-        if(p.wasWaiting||p.lastPts&&pts-p.lastPts>std::max<int64_t>(p.interval()*2,1000000))packet.flags|=uint32_t(pipeline::FrameFlagBits::Discontinuity);
+        // A game that hangs for a tenth of a second goes on with the same scene: marked as skipped
+        // pictures, which keeps the history (EngineController, kRetainHistoryGapMs). Starting over
+        // at each of them made a loaded machine hang again, and left no time to measure anything.
+        if(const auto gap=p.lastPts?pts-p.lastPts:0;p.wasWaiting||gap>std::max<int64_t>(p.interval()*2,2500000))packet.flags|=uint32_t(pipeline::FrameFlagBits::Discontinuity);
+        else if(gap>std::max<int64_t>(p.interval()*2,1000000))packet.flags|=uint32_t(pipeline::FrameFlagBits::Drop);
         packet.hardwareSurface={slot->consumer.Get(),0,p.fence.Get(),p.signal,w,h};
         p.lastPts=pts;p.wasWaiting=false;p.message.clear();p.lastFrameHost=packet.arrivalHost100ns;++p.metrics.delivered;
         // WGC's compositor timestamp can be ahead of the CPU callback. Keep
@@ -957,5 +974,6 @@ const SourceInfo& ScreenCaptureSource::info()const{return p_->info;}
 std::wstring ScreenCaptureSource::status()const{return p_->message;}
 ScreenCaptureMetrics ScreenCaptureSource::metrics()const{return p_->metrics;}
 void ScreenCaptureSource::pictureShown(int64_t delay){if(p_)p_->sound.pictureShown(delay);}
+void ScreenCaptureSource::requestPicture(){if(p_)p_->pictureWanted=true;}
 void* ScreenCaptureSource::frameEvent()const{return p_?p_->frameEvent:nullptr;}
 }

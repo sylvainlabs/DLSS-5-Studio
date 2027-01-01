@@ -29,8 +29,8 @@ struct Profiles {
     void (*load)(LPCSTR) = nullptr; void (*save)(LPCSTR) = nullptr; void (*erase)(LPCSTR) = nullptr; void (*update)() = nullptr;
     BOOL (*get)(LPCSTR, LPBYTE, DWORD) = nullptr; BOOL (*set)(LPCSTR, LPBYTE, DWORD) = nullptr;
     std::wstring directory;
-    bool open() {
-        directory = rivaTunerDirectory(); if (directory.empty()) return false;
+    bool open(const std::wstring& from) {
+        directory = from; if (directory.empty()) return false;
         const HMODULE module = LoadLibraryExW((directory + L"\\RTSSHooks64.dll").c_str(), nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
         if (!module) return false;
         const auto find = [&](auto& out, const char* name) { out = reinterpret_cast<std::remove_reference_t<decltype(out)>>(GetProcAddress(module, name)); return out != nullptr; };
@@ -109,15 +109,29 @@ bool rivaTunerRunning() {
     CloseHandle(list); return found;
 }
 
-int helperMain(const std::wstring& name) {
+unsigned rivaTunerGlobalLimit(const std::wstring& directory) {
+    return directory.empty() ? 0 : GetPrivateProfileIntW(L"Framerate", L"Limit", 0, (directory + L"\\Profiles\\Global").c_str());
+}
+
+int helperMain(const std::wstring& name) { return helperMain(name, rivaTunerDirectory()); }
+int helperMain(const std::wstring& name, const std::wstring& directory) {
     if (!validPipe(name)) return 2;
     const HANDLE pipe = CreateFileW(name.c_str(), GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_EXISTING, SECURITY_SQOS_PRESENT | SECURITY_IDENTIFICATION, nullptr);
     if (pipe == INVALID_HANDLE_VALUE) return 3;
     DWORD mode = PIPE_READMODE_MESSAGE; SetNamedPipeHandleState(pipe, &mode, nullptr, nullptr);
-    Profiles rtss; const bool ready = rtss.open();
+    Profiles rtss; const bool ready = rtss.open(directory);
     std::map<std::wstring, Before> before;
+    // The limit is the game's only. Should RivaTuner's Global profile, which holds every program
+    // back, take a new one at the same moment, it gets its own value again.
+    bool globalMended = false;
+    const auto globalLimit = [&] { DWORD v = 0; rtss.load(""); rtss.read("FramerateLimit", v); return v; };
+    const auto guardGlobal = [&](DWORD was) {
+        Sleep(300);
+        if (globalLimit() == was) return;
+        if (rtss.write("FramerateLimit", was)) { rtss.save(""); rtss.update(); globalMended = true; }
+    };
     const auto apply = [&](const std::wstring& program, DWORD limit, DWORD denominator) {
-        const auto profile = narrow(program);
+        const auto profile = narrow(program); if (profile.empty()) return false; // RivaTuner takes no name for Global
         rtss.load(profile.c_str());
         if (!rtss.write("FramerateLimit", limit) || !rtss.write("FramerateLimitDenominator", denominator)) return false;
         rtss.save(profile.c_str()); rtss.update();
@@ -125,17 +139,20 @@ int helperMain(const std::wstring& name) {
         DWORD now = ~0u; rtss.load(profile.c_str());
         return GetFileAttributesW(rtss.file(program).c_str()) != INVALID_FILE_ATTRIBUTES && rtss.read("FramerateLimit", now) && now == limit;
     };
-    const auto restore = [&](const std::wstring& program) {
+    // A copy of the name: erasing the entry ends the one in the map, and an empty name is Global.
+    const auto restore = [&](const std::wstring program) {
         const auto it = before.find(program); if (it == before.end()) return true;
         const auto old = it->second; before.erase(it);
         if (old.existed) return apply(program, old.limit, old.denominator);
-        rtss.erase(narrow(program).c_str()); rtss.update(); return true;
+        const auto profile = narrow(program); if (profile.empty()) return false;
+        rtss.erase(profile.c_str()); rtss.update(); return true;
     };
     for (;;) {
         wchar_t text[kMessage / sizeof(wchar_t)]{}; DWORD bytes = 0;
         if (!ReadFile(pipe, text, sizeof(text) - sizeof(wchar_t), &bytes, nullptr)) break; // the program ended
         bool ok = false;
         if (const auto order = parse(std::wstring(text, bytes / sizeof(wchar_t))); order && ready) {
+            const DWORD global = globalLimit(); globalMended = false;
             if (order->fps == 0) ok = restore(order->program);
             else {
                 if (!before.contains(order->program)) {
@@ -147,11 +164,16 @@ int helperMain(const std::wstring& name) {
                 ok = apply(order->program, order->fps, 1);
                 if (!ok) restore(order->program);
             }
+            guardGlobal(global);
         }
-        const char answer = ok ? '1' : '0'; DWORD written = 0;
+        const char answer = !ok ? '0' : globalMended ? '2' : '1'; DWORD written = 0;
         if (!WriteFile(pipe, &answer, 1, &written, nullptr)) break;
     }
-    while (!before.empty()) restore(before.begin()->first);
+    if (!before.empty()) {
+        const DWORD global = globalLimit();
+        while (!before.empty()) restore(before.begin()->first);
+        guardGlobal(global);
+    }
     CloseHandle(pipe); return 0;
 }
 
@@ -183,7 +205,8 @@ Result Client::set(const Order& order) {
     DWORD bytes = 0; char answer = 0;
     if (!within(pipe_, helper_, 5000, bytes, [&](OVERLAPPED* o) { return WriteFile(pipe_, text.data(), DWORD(text.size() * sizeof(wchar_t)), nullptr, o); })
         || !within(pipe_, helper_, 5000, bytes, [&](OVERLAPPED* o) { return ReadFile(pipe_, &answer, 1, nullptr, o); })) { stop(); return Result::Failed; }
-    return answer == '1' ? Result::Done : Result::Failed;
+    globalMended_ = answer == '2';
+    return answer == '1' || answer == '2' ? Result::Done : Result::Failed;
 }
 void Client::stop() {
     if (pipe_) { CloseHandle(pipe_); pipe_ = nullptr; }

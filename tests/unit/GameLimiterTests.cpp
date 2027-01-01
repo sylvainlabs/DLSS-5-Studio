@@ -4,6 +4,8 @@
 #include "studio/gfx/PresentationHooks.h"
 #include <cstdio>
 #include <cstdlib>
+#include <string>
+#include <thread>
 using namespace studio::ui::limiter;
 static int bad = 0;
 #define CHECK(x) do { if (!(x)) { ++bad; std::printf("ECHEC ligne %d: %s\n", __LINE__, #x); } } while (0)
@@ -28,6 +30,31 @@ int wmain(int argc, wchar_t** argv) {
             CHECK(rivaTunerOverride(v, !osdOff) != v && rivaTunerOverride(v, !osdOff)); // the interface changed at a restart
         }
         CHECK(!rivaTunerOverride(L"EnableOSD,1", false));
+    }
+    if (argc == 2) { // <folder>: a copy of RivaTuner's DLL with its own Profiles, never the installed one
+        const std::wstring folder = argv[1], pipeName = L"\\\\.\\pipe\\dlss5studio-limiter-" + std::to_wstring(GetCurrentProcessId());
+        const auto limitOf = [&](const wchar_t* file) { return int(GetPrivateProfileIntW(L"Framerate", L"Limit", -1, (folder + L"\\Profiles\\" + file).c_str())); };
+        // Ends with the limit in force: first a game without a profile, then one that had its own.
+        for (const int own : {-1, 30}) {
+        const auto profile = folder + L"\\Profiles\\Essai.exe.cfg";
+        if (own > 0) { CopyFileW((folder + L"\\Profiles\\Global").c_str(), profile.c_str(), FALSE); WritePrivateProfileStringW(L"Framerate", L"Limit", L"30", profile.c_str()); }
+        const HANDLE pipe = CreateNamedPipeW(pipeName.c_str(), PIPE_ACCESS_DUPLEX, PIPE_TYPE_MESSAGE | PIPE_READMODE_MESSAGE, 1, 1024, 1024, 0, nullptr);
+        CHECK(pipe != INVALID_HANDLE_VALUE); int code = -1;
+        std::thread helper([&] { code = helperMain(pipeName, folder); });
+        ConnectNamedPipe(pipe, nullptr);
+        const auto order = [&](const std::wstring& line, bool disturb = false) {
+            DWORD n = 0; char answer = 0; WriteFile(pipe, line.data(), DWORD(line.size() * 2), &n, nullptr);
+            if (disturb) { Sleep(150); WritePrivateProfileStringW(L"Framerate", L"Limit", L"30", (folder + L"\\Profiles\\Global").c_str()); }
+            ReadFile(pipe, &answer, 1, &n, nullptr); return answer;
+        };
+        const int global = limitOf(L"Global"); CHECK(global == 0);
+        CHECK(order(L"set 30 Essai.exe") == '1'); CHECK(limitOf(L"Essai.exe.cfg") == 30); CHECK(limitOf(L"Global") == global);
+        CHECK(order(L"set 45 Essai.exe") == '1'); CHECK(limitOf(L"Essai.exe.cfg") == 45);
+        CHECK(order(L"set 0 Essai.exe") == '1'); CHECK(limitOf(L"Essai.exe.cfg") == own); CHECK(limitOf(L"Global") == global);
+        CHECK(order(L"set 40 Essai.exe", true) == '2'); CHECK(limitOf(L"Global") == global); CHECK(limitOf(L"Essai.exe.cfg") == 40);
+        CloseHandle(pipe); helper.join(); // the program ended, whatever the way
+        CHECK(code == 0); CHECK(limitOf(L"Essai.exe.cfg") == own); CHECK(limitOf(L"Global") == global);
+        }
     }
     if (argc == 3) { // <pid> <fps>: a program that shows pictures as fast as it can
         Own own; const auto pid = wcstoul(argv[1], nullptr, 10); const unsigned fps = unsigned(_wtoi(argv[2]));

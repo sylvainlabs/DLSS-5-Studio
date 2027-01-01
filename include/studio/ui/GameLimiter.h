@@ -22,7 +22,9 @@ bool validPipe(const std::wstring& name);
 
 std::wstring rivaTunerDirectory(); // empty: not installed
 bool rivaTunerRunning();
+unsigned rivaTunerGlobalLimit(const std::wstring& directory); // the one for every program, 0: none
 int helperMain(const std::wstring& pipe); // the elevated process
+int helperMain(const std::wstring& pipe, const std::wstring& directory); // tests: a copy of RivaTuner
 
 enum class Result { Done, Declined, Failed, Elevated, AntiCheat, NoHook };
 class Client {
@@ -32,8 +34,10 @@ public:
     void stop();                    // the helper restores the profiles and ends
     bool connected() const { return pipe_ != nullptr; }
     bool ready() const { return pipe_ != nullptr; } // the helper is there: Windows does not ask again
+    bool globalMended() const { return globalMended_; } // the last order had moved the Global profile
 private:
     Result start();
+    bool globalMended_ = false;
     void* pipe_ = nullptr; void* helper_ = nullptr;
 };
 

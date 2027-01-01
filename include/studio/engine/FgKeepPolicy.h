@@ -16,11 +16,13 @@ namespace studio::engine {
 // isolated spikes, need a longer run of misses, and retry the full tier sooner. A group
 // whose median does not fit is still stepped down, so a real overload never queues up.
 //
+// Hold is the default since 1.0.1 and equals a threshold of 100%.
+//
 // Custom takes the threshold from the user: the share of the group budget the median group
 // may use before the multiplier steps down. The other limits follow it between Balanced
 // and Hold.
 enum class FgKeepMode : int { Protect = 0, Balanced = 1, Hold = 2, Custom = 3 };
-inline constexpr int fgKeepPercentMin = 60, fgKeepPercentMax = 110, fgKeepPercentDefault = 90;
+inline constexpr int fgKeepPercentMin = 60, fgKeepPercentMax = 110, fgKeepPercentDefault = 100;
 
 struct FgKeepPolicy {
     double typicalLimit;       // median group cost / budget; 0 = upstream P95 rule
@@ -59,7 +61,7 @@ struct FgKeepPolicy {
 
 // Global preference. The engine loop reads it for each pair, so a change needs neither a
 // graph rebuild nor a preset format change.
-inline std::atomic<int>& fgKeepModeStorage() { static std::atomic<int> mode{int(FgKeepMode::Balanced)}; return mode; }
+inline std::atomic<int>& fgKeepModeStorage() { static std::atomic<int> mode{int(FgKeepMode::Hold)}; return mode; }
 inline FgKeepMode fgKeepMode() { return FgKeepMode(fgKeepModeStorage().load(std::memory_order_relaxed)); }
 inline void setFgKeepMode(int mode) { fgKeepModeStorage().store(std::clamp(mode, 0, 3), std::memory_order_relaxed); }
 inline std::atomic<int>& fgKeepPercentStorage() { static std::atomic<int> percent{fgKeepPercentDefault}; return percent; }

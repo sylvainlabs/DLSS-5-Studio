@@ -2185,6 +2185,10 @@ __declspec(noinline) void testPresetTuningStorage() {
     check(PresetLibrary::applyToChain(*entry,*chain,current).accepted && !chain->fgStrictAdmission &&
           current.nrReuse==a.nrReuse && !current.amdFlowPyramid && !current.hudLock && !current.fgSmooth,
           "chain-only preset excludes FG admission, HUD and shared flow");
+    entry->tuning->nrReuse=NrReuseMode::Off;
+    current={}; current.nrReuse=NrReuseMode::Auto; *chain=toChain(current);
+    check(PresetLibrary::applyToChain(*entry,*chain,current).accepted && current.nrReuse==NrReuseMode::Auto,
+          "a preset without NR Boost leaves the user's switch on");
     entry->contents=presetContentMask(PresetContent::FrameGeneration);
     entry->kind=entry->chain.mode=ChainMode::Node;
     current={};
@@ -2302,7 +2306,24 @@ __declspec(noinline) void testNrTierStorage() {
     check(!bad.put(entry),"NR tiers: invalid enum cannot be saved");
 }
 
+// What the application ships with: never VFG High, edges repaired, console games recognised by themselves.
+static void testShippedPresets(const std::filesystem::path& folder) {
+    size_t files = 0;
+    for (const auto& file : std::filesystem::directory_iterator(folder)) {
+        if (file.path().extension() != L".vpreset") continue;
+        ++files;
+        const auto scratch = std::filesystem::temp_directory_path() / L"studio-shipped" / file.path().stem();
+        PresetLibrary library(scratch / L"presets.v1"); std::wstring name;
+        check(library.importFile(file.path(), name) && library.entries().size() >= 1, "shipped: the file is readable");
+        const auto& e = library.entries().back();
+        check(e.fg.vfgQuality != 2 && e.globals && e.globals->vfgQuality != 2, "shipped: VFG High is never used");
+        check(e.tuning && e.tuning->fgBorderGuard, "shipped: the edges are repaired");
+        check(e.flow && e.flow->content == ContentRate::Auto, "shipped: the detection of 30 fps games is automatic");
+    }
+    check(files == 9, "shipped: every preset was read");
+}
 int main(int argc,char** argv) {
+    testShippedPresets(std::filesystem::path(__FILE__).parent_path().parent_path().parent_path() / "assets" / "presets");
     if(argc==3&&std::string_view(argv[1])=="--nr-stack-legacy"){
         testLegacyNrResidualStackStorage(argv[2]);
         return failures?1:0;

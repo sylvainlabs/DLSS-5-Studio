@@ -56,6 +56,13 @@ class FgRecoveryBudget {
 public:
     void reset(){base_.clear();fg_.clear();warmup_.clear();first_.reset();midpoint_.reset();limited_=false;recoveryPairs_=0;baseEwma_=0.0;overloadBaseSnapshot_=0.0;hasBaseEwma_=false;lastFullEvalAt_=0;lastFullMs_=0;lastFullAt_=0;snapshotPending_=false;pendingGroups_=0;pendingSum_=0.0;}
     void fgCost(double ms,int64_t now){add(fg_,now,ms);}
+    // The multiplier changed by one step: the known FG cost follows the number of frames,
+    // so admission neither starts blind nor judges the new group by the old one.
+    void scaleFgCost(double factor){
+        if(!std::isfinite(factor)||factor<=0)return;
+        for(auto& sample:fg_)sample.ms*=factor;
+        lastFullMs_=0;lastFullAt_=0;
+    }
     void observeSingleInterpolation(double ms,int64_t now,bool midpoint){
         auto& samples=midpoint?midpoint_:first_;
         if(!samples)samples.emplace();

@@ -10,6 +10,7 @@
 #include "studio/FileIdentity.h"
 #include "studio/Log.h"
 #include "studio/NgxResult.h"
+#include "studio/ngx/DeferredRelease.h"
 #include "studio/ngx/NrArchitecturePolicy.h"
 #include "studio/ngx/NvapiLifetime.h"
 
@@ -24,6 +25,10 @@ constexpr const char* kExportNames[] = {
     "NVSDK_NGX_D3D12_ReleaseFeature",
     "NVSDK_NGX_D3D12_Shutdown1",
 };
+
+// The model hands the memory it no longer needs to this callback (an NGX parameter).
+DeferredRelease& snippetReleases() { static DeferredRelease queue; return queue; }
+void NVSDK_CONV ReleaseSnippetResource(IUnknown* resource) { snippetReleases().add(resource); }
 
 // ---------------------------------------------------------------------------
 // Caller-name compatibility shim (Playbook 8.3). The signed snippet queries
@@ -412,6 +417,11 @@ bool DlssNrRuntimeAdapter::snippetCreateFeature(ID3D12GraphicsCommandList* cmdLi
     *handle = nullptr;
     if (module_ == nullptr || exports_.createFeature == nullptr) {
         return false;
+    }
+    // STUDIO_TEST_DIRECT_NR_RELEASE=1: the model releases its memory itself, for A/B.
+    static const bool directRelease = GetEnvironmentVariableW(L"STUDIO_TEST_DIRECT_NR_RELEASE", nullptr, 0) > 0;
+    if (parameters != nullptr && !directRelease) {
+        parameters->Set(NVSDK_NGX_Parameter_ResourceReleaseCallback, reinterpret_cast<void*>(&ReleaseSnippetResource));
     }
     result = static_cast<uint64_t>(CallSnippetCreateFeature(exports_.createFeature, cmdList,
         kFeatureId, parameters, handle, sehCode));
@@ -989,7 +999,7 @@ bool DlssNrRuntimeAdapter::verifyAmpereCompatibilityForTest()
 void DlssNrRuntimeAdapter::unload()
 {
     const bool wasLoaded = module_ != nullptr;
-    if (wasLoaded) studio::log::info("ngx", "nr-adapter: unload begin");
+    if (wasLoaded) studio::log::info("ngx", std::format("nr-adapter: unload begin deferredReleases={}", snippetReleases().flush()));
     const bool hadWeightOverrides = weightLockSlot_ != nullptr;
     if (hadWeightOverrides) {
         void* previous = nullptr;

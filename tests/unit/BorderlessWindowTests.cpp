@@ -11,7 +11,9 @@ int main() {
     const auto pump = [] { MSG m; for (int i = 0; i < 20; ++i) { while (PeekMessageW(&m, nullptr, 0, 0, PM_REMOVE)) DispatchMessageW(&m); Sleep(2); } };
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     WNDCLASSW wc{};
-    wc.lpfnWndProc = DefWindowProcW;
+    wc.lpfnWndProc = [](HWND h, UINT m, WPARAM w, LPARAM l) -> LRESULT {
+        return m == WM_NCCALCSIZE && w && GetPropW(h, L"own-frame") ? 0 : DefWindowProcW(h, m, w, l);
+    };
     wc.hInstance = GetModuleHandleW(nullptr);
     wc.lpszClassName = L"StudioBorderlessTest";
     RegisterClassW(&wc);
@@ -40,10 +42,17 @@ int main() {
     }
     pump();
     check(GetWindowLongPtrW(window, GWL_STYLE) == style && GetWindowLongPtrW(window, GWL_EXSTYLE) == exStyle, "styles restored");
-    if (!EqualRect(&rect, &(const RECT&)rectOf(window))) {
-        // The second removal ran on a smaller client area (the frame had eaten into it).
-        const RECT now = rectOf(window);
-        check(now.left == rect.left && now.top == rect.top, "position restored");
+    check(EqualRect(&rect, &(const RECT&)rectOf(window)), "position and size restored, also after a second removal");
+    {   // 2026-12-31: a window that draws its own title bar grew at every capture.
+        SetPropW(window, L"own-frame", HANDLE(1));
+        SetWindowPos(window, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED);
+        pump();
+        const RECT own = rectOf(window);
+        for (int i = 0; i < 3; ++i) { { BorderlessWindow frame; check(frame.apply(window), "own frame removed"); pump(); } pump(); }
+        check(EqualRect(&own, &(const RECT&)rectOf(window)), "a window with its own title bar keeps its size");
+        RemovePropW(window, L"own-frame");
+        SetWindowPos(window, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED);
+        pump();
     }
     {   // Ultrawide report 2026-12-30: a 3840x2160 game to the right of a 5120x2160 screen.
         const RECT screen{0, 0, 5120, 2160};

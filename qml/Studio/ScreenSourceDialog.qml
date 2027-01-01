@@ -125,7 +125,7 @@ DialogLayer {
                   ? qsTr("游戏模式需要窗口和 DLSS 5 Studio 在同一个虚拟桌面：请把窗口移到当前桌面，或关闭游戏模式后直接捕获")
                   : screenDialog.o.kind === 1
                   ? qsTr("开始后 DLSS 5 Studio 在这块屏幕上全屏，键鼠和手柄直接操作屏幕上的程序；%1 调整画面，%2 退出").arg(studio.shortcuts.gamePanel).arg(studio.shortcuts.gameExit)
-                  : qsTr("贴合原窗口时可精确穿透鼠标；填满或拉伸支持键盘和手柄，鼠标点击会被拦截以免错位。%1 调整画面，%2 退出；独占全屏请改为无边框窗口").arg(studio.shortcuts.gamePanel).arg(studio.shortcuts.gameExit)
+                  : qsTr("默认放大到屏幕并居中：键盘和手柄照常使用，指针可见时鼠标点击会被拦截以免错位。需要用鼠标点击时选择「贴合原窗口」。%1 调整画面，%2 退出；独占全屏请改为无边框窗口").arg(studio.shortcuts.gamePanel).arg(studio.shortcuts.gameExit)
             VSwitch {
                 objectName: "screen-game-mode"
                 checked: screenDialog.o.passthrough === true
@@ -248,12 +248,16 @@ DialogLayer {
         }
         VRow {
             label: qsTr("画面")
-            hint: screenDialog.o.passthrough === true ? qsTr("填满屏幕支持键盘和手柄；需要精确鼠标穿透时请选择贴合原窗口") : ""
+            hint: screenDialog.o.passthrough === true ? qsTr("适应屏幕：尽可能放大并居中，不变形。贴合原窗口：保持游戏大小，鼠标点击准确。填满屏幕：裁掉超出部分") : ""
             VSeg {
-                options: [{ id: "fit", label: screenDialog.o.passthrough === true ? qsTr("贴合原窗口") : qsTr("适应窗口") },
-                          { id: "fill", label: screenDialog.o.passthrough === true ? qsTr("填满屏幕") : qsTr("填满窗口") }]
-                current: screenDialog.o.fill ? "fill" : "fit"
-                onPicked: id => studio.setScreenOption("fill", id === "fill")
+                objectName: "screen-picture-fit"
+                readonly property bool game: screenDialog.o.passthrough === true
+                // Aligning only means something over a window, in game mode.
+                options: game && screenDialog.o.kind === 0
+                         ? [{ id: "fit", label: qsTr("适应屏幕") }, { id: "align", label: qsTr("贴合原窗口") }, { id: "fill", label: qsTr("填满屏幕") }]
+                         : [{ id: "fit", label: game ? qsTr("适应屏幕") : qsTr("适应窗口") }, { id: "fill", label: game ? qsTr("填满屏幕") : qsTr("填满窗口") }]
+                current: screenDialog.o.fill ? "fill" : screenDialog.o.align && options.length === 3 ? "align" : "fit"
+                onPicked: id => { studio.setScreenOption("fill", id === "fill"); studio.setScreenOption("align", id === "align") }
             }
         }
     }

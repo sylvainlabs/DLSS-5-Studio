@@ -28,7 +28,16 @@ int main() {
     }
     check(!gameViewportScaled(false, 0), "default keeps exact source coordinates");
     check(gameViewportScaled(true, 0), "dialog fill enables fullscreen viewport");
-    for (int mode = 1; mode <= 6; ++mode)
+    check(gameViewportScaled(false, 0, true), "a game smaller than the screen is enlarged by default");
+    check(!gameViewportScaled(false, 1, true), "original pixels keeps it over the game, for the mouse");
+    check(gamePictureSmaller(960, 540, 1920, 1080, 3840, 2160), "1080p window on a 4K screen");
+    check(!gamePictureSmaller(0, 0, 3840, 2160, 3840, 2160), "a full screen game is left alone");
+    check(!gamePictureSmaller(-2, -29, 3844, 2189, 3840, 2160), "so is one whose frame is not removed yet");
+    check(!gamePictureSmaller(640, 0, 3840, 2160, 5120, 2160), "16:9 centred on an ultrawide already fits");
+    check(gamePictureSmaller(0, 0, 3840, 2160, 5120, 2160), "but not in its corner");
+    check(gamePictureSmaller(0, 360, 3840, 1440, 3840, 2160) == false, "a full width film shape already fits");
+    check(!gamePictureSmaller(0, 0, 0, 0, 3840, 2160), "an unknown size changes nothing");
+    for (int mode = 2; mode <= 6; ++mode)
         check(gameViewportScaled(false, mode), "explicit transforms cannot use absolute mouse passthrough");
 
     studio::engine::PreviewView view;

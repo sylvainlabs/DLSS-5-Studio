@@ -664,8 +664,9 @@ VPage {
                     onToggled: enabled => studio.setVirtualCameraEnabled(enabled)
                 }
                 HoverHandler { id: cameraHover }
-                ToolTip.visible: head.compactActions && cameraHover.hovered
-                ToolTip.text: qsTr("虚拟摄像机")
+                ToolTip.delay: 400
+                ToolTip.visible: cameraHover.hovered
+                ToolTip.text: qsTr("虚拟摄像机") + "\n" + qsTr("把画面作为摄像机提供给 Discord、OBS 等软件")
             }
             RowLayout {
                 objectName: "pro-replay-control"
@@ -685,8 +686,9 @@ VPage {
                     onToggled: checked => studio.setPreference("replayEnabled", checked)
                 }
                 HoverHandler { id: replayHover }
-                ToolTip.visible: head.compactActions && replayHover.hovered
-                ToolTip.text: qsTr("即时回放")
+                ToolTip.delay: 400
+                ToolTip.visible: replayHover.hovered
+                ToolTip.text: qsTr("即时回放") + "\n" + qsTr("持续保留最近的画面，需要时再保存")
             }
             // Instant replay (#103): while the buffer is on, the time it holds;
             // a click saves it, as the replay shortcut does.
@@ -883,13 +885,30 @@ VPage {
                          studio.protectionDrawShape.length > 0
                 onActivated: studio.beginProtectionDraw("")
             }
-            Text {
+            ColumnLayout {
+                objectName: "pro-empty"
                 anchors.centerIn: parent
+                width: Math.min(420, parent.width - 32)
                 visible: !studio.hasSource && !proOnlineFailureCard.visible
-                text: studio.statusText
-                color: Theme.t3
-                font.family: Theme.fontUi
-                font.pixelSize: Theme.fsH3
+                spacing: 16
+                Text {
+                    visible: parent.parent.height >= 160
+                    Layout.fillWidth: true
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.WordWrap
+                    text: studio.statusText === qsTr("请打开视频或图片") ? qsTr("选择要增强的游戏或视频") : studio.statusText
+                    color: Theme.t2
+                    font.family: Theme.fontUi
+                    font.pixelSize: Theme.fsH3
+                }
+                GridLayout {
+                    Layout.alignment: Qt.AlignHCenter
+                    visible: studio.openingSource !== true
+                    columns: parent.width < 340 ? 1 : 2
+                    columnSpacing: 10; rowSpacing: 8
+                    VButton { objectName: "pro-empty-window"; Layout.alignment: Qt.AlignHCenter; primary: true; iconName: "monitor"; text: qsTr("选择游戏窗口"); onClicked: studio.openScreenCaptureDialog() }
+                    VButton { objectName: "pro-empty-file"; visible: parent.parent.parent.height >= 100; Layout.alignment: Qt.AlignHCenter; iconName: "folder"; text: qsTr("打开文件"); onClicked: studio.openFileDialog() }
+                }
             }
             Rectangle {
                 id: proOnlineFailureCard
@@ -2552,17 +2571,17 @@ VPage {
                             }
 
                             // NR inference reuse (src/pipeline/NrReuse.h). Global like the
-                            // stabiliser and realtime preview only; default off, and off
+                            // stabiliser and realtime preview only; automatic by default, and off
                             // builds no reuse pass at all.
                             VAccordion {
                                 objectName: "list-nr-reuse"
                                 Layout.fillWidth: true
                                 Layout.topMargin: 4
                                 visible: studio.nodeMode === 0
-                                title: qsTr("AI 增强省性能模式（隔帧复用）")
+                                title: qsTr("NR Boost（自动省性能）")
                                 glyph: "zap"; hue: Theme.accent
                                 summary: studio.nrReuseMode === 0
-                                         ? qsTr("默认关闭 · 画面变化小时借用上一帧结果，最高省 30–50% 耗时")
+                                         ? qsTr("已关闭 · 只在显卡跟不上时启用，最高省 30–50% 耗时")
                                          : studio.nrReuseStatus.length > 0 ? studio.nrReuseStatus
                                          : studio.nrReuseMode === 1 ? qsTr("已开启 · 自动")
                                          : qsTr("已开启 · 每 ") + studio.nrReuseMode + qsTr(" 帧复用 1 帧")
@@ -2570,7 +2589,7 @@ VPage {
                                 onToggled: on => studio.nrReuseMode = on ? 1 : 0
                                 VHelpLine {
                                     Layout.fillWidth: true
-                                    text: qsTr("画面变化不大时借用上一帧 AI 增强结果并按运动对齐叠加，大幅降低显卡压力。60fps 以上或 4K 掉帧时推荐开启；高速甩镜头若觉有残影可关闭。导出和暂停单帧始终逐帧完整处理。")
+                                    text: qsTr("画面变化不大时借用上一帧 AI 增强结果并按运动对齐叠加，大幅降低显卡压力。60fps 以上或 4K 掉帧时推荐开启；高速甩镜头若觉有残影可关闭。导出和暂停单帧始终逐帧完整处理。") + "\n" + qsTr("中间帧可能缺少部分增强，画面会闪烁，30 fps 左右时尤其明显。")
                                 }
                                 VRow {
                                     label: qsTr("复用方式")
@@ -3001,23 +3020,23 @@ VPage {
                                     objectName: "list-fg-keep-mode"
                                     options: [{id:"0", label:qsTr("保护")}, {id:"1", label:qsTr("均衡")}, {id:"2", label:qsTr("尽量保持")},
                                               {id:"3", label:qsTr("自定义")}]
-                                    current: String(studio.preferences.fgKeepMode ?? 1)
+                                    current: String(studio.preferences.fgKeepMode ?? 2)
                                     onPicked: id => studio.setPreference("fgKeepMode", Number(id))
                                 }
                             }
                             VRow {
                                 objectName: "list-fg-keep-threshold"
-                                value: Number(studio.preferences.fgKeepPercent ?? 90) + "%"
-                                visible: studio.fgEnabled && studio.fgMultiplier >= 3 && Number(studio.preferences.fgKeepMode ?? 1) === 3
+                                value: Number(studio.preferences.fgKeepPercent ?? 100) + "%"
+                                visible: studio.fgEnabled && studio.fgMultiplier >= 3 && Number(studio.preferences.fgKeepMode ?? 2) === 3
                                 label: qsTr("降倍阈值")
-                                hint: qsTr("一组补帧的常用耗时占可用时间的比例超过此值就降低倍率。数值越高，3X / 4X 保持得越久，但更容易卡顿；越低，越早降到 2X。默认 90%。")
+                                hint: qsTr("一组补帧的常用耗时占可用时间的比例超过此值就降低倍率。数值越高，3X / 4X 保持得越久，但更容易卡顿；越低，越早降到 2X。默认 100%。")
                                 VSlider {
                                     objectName: "list-fg-keep-percent"
                                     implicitWidth: 160
                                     from: 60; to: 110; stepSize: 1
-                                    value: Number(studio.preferences.fgKeepPercent ?? 90)
+                                    value: Number(studio.preferences.fgKeepPercent ?? 100)
                                     valueFromModel: true
-                                    resettable: true; defaultValue: 90
+                                    resettable: true; defaultValue: 100
                                     onMoved: v => studio.setPreference("fgKeepPercent", Math.round(v))
                                 }
                             }

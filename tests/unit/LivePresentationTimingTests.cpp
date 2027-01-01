@@ -561,6 +561,12 @@ int main(){
         check(cadence.interval(166667)==before,"one hitch or our own skip leaves the cadence alone");
         for(int i=0;i<12;++i){cadence.observe(at,at+16.667,false);at+=16.667;}
         check(cadence.interval(166667)<175000,"a return to 60 fps shortens the budget at once");
+        for(int i=0;i<60;++i){cadence.observe(at,at+33.333,false);at+=33.333;}
+        cadence.restart();check(std::abs(cadence.interval(60606)-333333)<20000,"a break keeps the known rate");
+        at+=900;for(int i=0;i<4;++i){cadence.observe(at,at+33.333,false);at+=33.333;}
+        check(std::abs(cadence.interval(60606)-333333)<20000,"also while the new rate is measured");
+        cadence.restart();for(int i=0;i<12;++i){cadence.observe(at,at+16.667,false);at+=16.667;}
+        check(cadence.interval(60606)<175000,"and a faster game after the break is seen");
     }
     check(studio::engine::livePhaseInterval100ns({1,30},60,false)==333333,"device sample duration still overrides nominal capture rate");
     check(livePairHoldMs(false,1822.09,22.64)==0,"no-FG never waits on stale source PTS");

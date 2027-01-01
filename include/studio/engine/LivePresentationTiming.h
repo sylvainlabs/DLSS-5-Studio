@@ -38,6 +38,9 @@ class CompositorCadence {
 public:
     static constexpr size_t kNeeded=6;
     void reset(){*this=CompositorCadence{};}
+    // After a break in the capture: measured anew, and the rate known until then. Falling back to
+    // the announced one (165 Hz) left 6 ms a picture and brought the multiplier down for nothing.
+    void restart(){next_=count_=0;faster_=0;}
     // skippedHere: the pipeline itself left pictures out, so the span is not the game's.
     void observe(double previousPtsMs,double ptsMs,bool skippedHere){
         const double span=ptsMs-previousPtsMs;

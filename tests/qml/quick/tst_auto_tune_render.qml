@@ -40,25 +40,94 @@ Item {
             verify(T.better({ fps: 119, gpu: 60, stuttersPerMin: 5, unevenPct: 10, pacedSec: 30 }, xess, 120))
             compare(T.median([9, 1, 5]), 5); compare(T.median([]), -1)
         }
-        function test_improving_starts_from_the_current_settings() {
-            const S = tune.searchEngine, own = { sharpness: 10, colourShift: 4, lightShift: 3, clipped: 0 }
-            const manual = S.createAim("colour", { correctionEnabled: true, correctionAuto: false })
-            compare(JSON.stringify(manual.trial), "{}")
-            compare(manual.axes.map(a => a[0]).join(), "color,colorRetention")
-            compare(S.createAim("colour", { correctionEnabled: true, correctionAuto: true }).axes.map(a => a[0]).join(), "color,correctionAmount")
-            S.report(manual, S.aimScore("colour", own, own)); compare(manual.bestScore, 0)
-            verify(manual.trial.color < 0) // less colour change, never more
-            S.report(manual, S.aimScore("colour", Object.assign({}, own, { colourShift: 3 }), own))
-            compare(manual.best.color, -0.25)
-            for (let i = 0; i < 20 && !manual.done; ++i) S.report(manual, -5)
-            verify(manual.done); compare(manual.best.color, -0.25)
+        // A picture that answers to the settings the way the real one does, with limits.
+        function improved(set, own) {
+            const n = set.nr, c = set.colour, v = k => n[k] || 0, w = k => c[k] || 0
+            return { sharpness: own.sharpness * (1 + 0.3 * v("total") + 0.15 * v("structure") + 0.003 * w("texture") + 0.002 * w("clarity")),
+                     colourShift: Math.max(0, own.colourShift * (1 + v("color") + 0.5 * v("total") - 0.6 * v("correctionAmount"))),
+                     chroma: own.chroma * (1 + 0.004 * w("vibrance") + 0.006 * w("saturation") + 0.1 * v("color")), lightShift: 3,
+                     contrast: own.contrast * (1 + 0.005 * w("contrast") - 0.001 * w("shadows")), dark: own.dark * (1 + 0.006 * w("shadows") - 0.004 * w("contrast")),
+                     brightness: own.brightness + 0.05 * w("shadows"), clipped: own.clipped }
+        }
+        readonly property var ownPicture: ({ sharpness: 10, colourShift: 4, lightShift: 3, clipped: 0, chroma: 30, contrast: 50, dark: 20, brightness: 90 })
+        readonly property var ownLayer: ({ manualSize: false, sizePercent: 100, correctionEnabled: true, correctionAuto: true })
+        function improveAll(ids, own, layer) {
+            const S = tune.searchEngine, b = S.createBoost(ids)
+            b.own = own
+            for (let i = 0; i < 40 && !b.done; ++i) S.reportBoost(b, improved(S.boostSet(b.x, layer), own))
+            verify(b.done); verify(b.tried <= 13, ids.join() + " " + b.tried)
+            return b
+        }
+        function test_every_proposal_improves_every_ticked_point() {
+            const S = tune.searchEngine
+            for (const ids of [["detail"], ["detail", "faithful"], ["soft", "faithful"], ["detail", "vivid", "depth"], ["depth", "shadows"], ["detail", "faithful", "depth", "shadows", "light"]]) {
+                const b = improveAll(ids, ownPicture, ownLayer)
+                compare(b.stuck.length, 0, ids.join() + " " + JSON.stringify(b))
+                compare(b.found.filter(x => !!x).length, 4)
+                let sizes = []
+                for (const x of b.found) {
+                    const set = S.boostSet(x, ownLayer), shot = improved(set, ownPicture)
+                    for (const id of ids) if (id !== "light") verify(S.pictureGain(id, shot, ownPicture) >= S.points[id].least, ids.join() + " " + id)
+                    sizes.push(set.sizePercent || 100)
+                }
+                if (ids.indexOf("light") >= 0) verify(sizes[0] > sizes[1] && sizes[1] > sizes[2] && sizes[2] > sizes[3] && sizes[0] < 100, sizes.join())
+                // From gentle to strong.
+                const first = ids[0], g = b.found.map(x => S.pictureGain(first, improved(S.boostSet(x, ownLayer), ownPicture), ownPicture))
+                verify(g[0] < g[3], first + " " + g.join())
+            }
+        }
+        function test_a_point_with_nothing_to_gain_is_said_and_left_alone() {
+            const plain = Object.assign({}, ownPicture, { colourShift: 0.1 })
+            const b = improveAll(["detail", "faithful"], plain, ownLayer)
+            compare(b.stuck.join(), "faithful"); compare(b.found.filter(x => !!x).length, 4)
+            compare(tune.searchEngine.boostSet(b.found[3], ownLayer).nr.color, undefined)
+            verify(improveAll(["faithful"], plain, ownLayer).found.every(x => !x))
+            compare(improveAll(["light"], plain, ownLayer).found.filter(x => !!x).length, 4)
+        }
+        function test_a_moving_scene_gets_fixed_strengths() {
+            const S = tune.searchEngine, p = k => ({ sharpness: k })
+            verify(!S.moving(p(10), p(10.1), { light: 0.5, colour: 0.3 })); verify(S.moving(p(10), p(10.1), { light: 9, colour: 3 })); verify(S.moving(p(10), p(11), { light: 0, colour: 0 }))
+            const b = S.createBoost(["vivid", "light"]); S.fixedBoost(b)
+            verify(b.done && b.fixed); compare(b.found.map(x => x.vivid + "/" + x.light).join(), "0.3/0.3,0.5/0.5,0.75/0.75,1/1")
+        }
+        function test_only_settings_the_layer_uses_change() {
+            const S = tune.searchEngine, own = S.boostSet({ faithful: 1 }, { correctionEnabled: true, correctionAuto: false })
+            verify(own.nr.colorRetention > 0 && own.nr.correctionAmount === undefined && own.nr.color < 0)
+            const auto_ = S.boostSet({ faithful: 1 }, ownLayer)
+            verify(auto_.nr.correctionAmount > 0 && auto_.nr.colorRetention === undefined)
+            compare(S.boostSet({ light: 1 }, { manualSize: true, sizePercent: 65 }).sizePercent, 39)
+            // An automatic size is lightened from what it really is, never made heavier.
+            compare(S.boostSet({ light: 0.3 }, { manualSize: false, sizePercent: 100, sizePolicy: 0 }, 2160).sizePercent, 42)
+            compare(S.boostSet({ light: 1 }, { manualSize: false, sizePercent: 100, sizePolicy: 1 }, 2160).sizePercent, 60)
             compare(S.shifted(1.9, 0.2, [0, 2]), 2)
         }
-        function test_only_a_visible_gain_is_an_improvement() {
-            const S = tune.searchEngine, own = { sharpness: 10, colourShift: 4, lightShift: 3, clipped: 0 }
-            const p = (s, c, l) => ({ sharpness: s, colourShift: c, lightShift: l || 3, clipped: 0 })
-            verify(S.improves("detail", p(10.6, 4.2), own)); verify(!S.improves("detail", p(10.1, 4), own)); verify(!S.improves("detail", p(12, 6), own))
-            verify(S.improves("colour", p(10, 3), own)); verify(!S.improves("colour", p(9, 3), own)); verify(!S.improves("detail", p(11, 4, 9), own))
+        function test_improve_page_asks_what_first() {
+            tune.guideOnly = true; tune.mode = "guide"; tune.guidePage = 0; wait(30)
+            findChild(tune, "guide-improve").clicked(); wait(30)
+            compare(tune.aim, "improve"); compare(tune.phase, "setup")
+            const tile = id => findChild(tune, "improve-point-" + id)
+            verify(tile("light")); verify(tile("detail").checked)
+            tile("soft").toggled(true)
+            verify(tune.improving.soft && !tune.improving.detail) // opposite wishes
+            tile("vivid").toggled(true); tile("depth").toggled(true)
+            compare(tune.chosenPoints.join(), "soft,vivid,depth")
+            for (const id of tune.chosenPoints) tune.setPoint(id, false)
+            verify(!tune.actions.find(a => a.primary).enabled)
+            tune.setPoint("detail", true); tune.setPoint("faithful", true)
+            tune.actionTriggered(qsTr("返回")); compare(tune.aim, ""); compare(tune.mode, "guide")
+            tune.guideOnly = false
+        }
+        function test_only_complete_proposals_are_shown() {
+            const S = tune.searchEngine, before = tune.boost
+            tune.aim = "improve"; tune.mode = "render"; tune.sceneMoved = false
+            tune.boost = Object.assign(S.createBoost(["detail", "light", "faithful"]), { stuck: ["faithful"] })
+            const own = { name: "own", kind: "current", pass: true, gpu: 70, fps: 60, shot: ownPicture }
+            const r = (name, gpu, sharpness, pass) => ({ name: name, kind: "boost", pass: pass !== false, gpu: gpu, fps: 60, shot: Object.assign({}, ownPicture, { sharpness: sharpness }), set: {} })
+            tune.finishImprove([own, r(tune.boostNames[0], 65, 10.5), r(tune.boostNames[1], 60, 11), r("dull", 50, 10), r("heavy", 71, 12), r("slow", 50, 12, false)])
+            compare(tune.results.map(x => x.name).join(), ["own", tune.boostNames[0], tune.boostNames[1]].join())
+            compare(tune.results[2].badges.length, 3); compare(tune.results[2].badges[0], qsTr("推荐"))
+            verify(tune.runNote.indexOf(tune.improvePoints.find(p => p.id === "faithful").label) > 0)
+            tune.phase = "setup"; tune.results = []; tune.runNote = ""; tune.aim = ""; tune.boost = before
         }
         function test_a_day_and_night_pair_is_close_and_fades() {
             const S = tune.searchEngine, a = { score: 10, shot: { lightShift: 9 } }, b = { score: 10, shot: { lightShift: 4 } }
@@ -115,7 +184,7 @@ Item {
                 let last = 101
                 for (const s of T.qualitySteps(own, light)) { verify(s.sizePercent <= own && s.sizePercent <= last && s.sizePercent >= 50); last = s.sizePercent }
             }
-            compare(T.qualitySteps(100, false).length, 5); compare(T.qualitySteps(50, true).length, 0)
+            compare(T.qualitySteps(100, false).length, 3); compare(T.qualitySteps(50, true).length, 0)
         }
         function test_target_holds_only_when_steady() {
             const ok = { fps: 118, low1: 100, expiredPct: 0.4, gpu: 80, stepDownSec: 0 }, T = tune.targetLogic
@@ -134,7 +203,7 @@ Item {
                 compare(real.length, c.layers); compare(studio.nrLayers.length, c.layers + (c.residual ? 1 : 0))
                 compare(real[0].runtime, 3); compare(real[0].total, 1)
                 for (const l of real) { compare(l.structure, 0.9); compare(l.intensity, 0.8) }
-                if (real.length > 1) { compare(real[1].total, 0.7); compare(real[0].sizePercent, 100); compare(real[1].sizePercent, 67) }
+                if (real.length > 1) { compare(real[1].total, 0.7); compare(real[0].sizePercent, 90); compare(real[1].sizePercent, 65) }
                 verify(studio.nrEnabled)
             }
             studio.nrLayers = before
@@ -201,6 +270,17 @@ Item {
             verify(tune.guideCandidates().slice(1).filter(c => c.wish !== "more" && !c.eco).every(c => c.kind === "level" && c.amount > 0.5))
             tune.wishes = before
         }
+        function test_cinema_is_a_wish_and_gives_the_style_back() {
+            const before = tune.wishes, layers = studio.nrLayers, first = () => studio.nrLayers.find(l => l.enabled && !l.residualStack)
+            studio.nrLayers = [{ index: 0, enabled: true, runtime: 3, style: 0 }]
+            tune.wishes = { cinema: true }
+            const c = tune.guideCandidates()[1]
+            compare(c.kind, "cinema"); compare(c.set.style, 1)
+            studio.nrEnabled = true; tune.baseLayers = studio.nrLayers.filter(l => l.enabled && !l.residualStack).map(l => Object.assign({}, l, { style: 0 }))
+            tune.applyRender(c); compare(first().style, 1); compare(first().correctionAmount, 0.6)
+            tune.applyRender({ kind: "natural", set: { tone: 0.5 } }); compare(first().style, 0)
+            tune.wishes = before; studio.nrLayers = layers
+        }
         function test_guide_keeps_one_look_per_wish_first() {
             const r = (name, wish, pass) => ({ name: name, wish: wish, kind: "photo", pass: pass })
             const list = tune.pickGuideLooks([{ kind: "reference", pass: true }, r("a", "bold", true), r("b", "bold", true), r("c", "faces", false), r("d", "scene", true)])
@@ -232,6 +312,59 @@ Item {
             }
             studio.ecoState = "choice"
         }
+        function test_nvidia_tries_vfg_then_dlss_and_nothing_else() {
+            const caps = studio.effectCapabilities
+            studio.effectCapabilities = Object.assign({}, caps, { vfg: { available: true }, dlss: { available: true }, xess: { available: true, maxMultiplier: 4 }, rife: { available: true } })
+            verify(tune.nvidia)
+            const keep = [tune.guide, tune.targetFps, tune.lengthIndex, tune.mode]
+            tune.targetFps = 120; tune.mode = "guide"
+            for (const g of [0, 2]) {
+                tune.guide = g
+                const list = tune.buildTargetCandidates().map(c => c.backend)
+                verify(list.length > 0); verify(list.every(b => b === "vfg" || b === "dlss"), list.join())
+                if (list.indexOf("vfg") >= 0) { compare(list[0], "vfg"); verify(list.lastIndexOf("vfg") < (list.indexOf("dlss") < 0 ? 99 : list.indexOf("dlss"))) }
+            }
+            verify(tune.buildCandidates().every(c => c.backend === "vfg" || c.backend === "dlss"))
+            studio.ecoState = "none"; verify(!tune.nvidia); studio.ecoState = "choice"
+            studio.effectCapabilities = caps
+            tune.guide = keep[0]; tune.targetFps = keep[1]; tune.lengthIndex = keep[2]; tune.mode = keep[3]
+        }
+        function test_what_the_machine_holds_is_found_by_halving() {
+            const T = tune.targetLogic
+            // can: the heaviest step of five that holds; gpu: the load there, 12 points less per step below.
+            const find = (can, gpu) => { const s = T.halvingStart(5), runs = []; let at = s.at
+                while (at >= 0) { runs.push(at); const pass = at <= can; at = T.halvingNext(s, { pass: pass, gpu: pass ? gpu - 12 * (can - at) : 97, fps: pass ? 120 : 120 - 20 * (at - can) }, 120) }
+                return { best: s.best, runs: runs } }
+            for (let can = -1; can < 5; ++can) for (const gpu of [30, 60, 84, 91]) {
+                const f = find(can, gpu)
+                compare(f.best, can, "can " + can + " gpu " + gpu + " runs " + f.runs.join()); verify(f.runs.length <= 3, f.runs.join())
+                const failed = f.runs.filter(x => x > can); for (let i = 1; i < failed.length; ++i) verify(failed[i] < failed[i - 1]) // never heavier than a failed one
+            }
+            compare(find(4, 30).runs.join(), "2,4") // a strong card: straight to the top
+            const layers = tune.baseLayers; tune.baseLayers = [{ index: 0, manualSize: false, sizePercent: 100 }]
+            const vfg = q => ({ backend: "vfg", quality: q, mult: 4, set: {} })
+            compare(tune.machineSteps([vfg(1), vfg(0), { backend: "dlss", quality: -1, mult: 4, set: {} }]).map(c => c.quality + ":" + (c.set.sizePercent || 100)).join(), "0:50,0:65,0:80,0:100,1:100")
+            compare(tune.machineSteps([{ backend: "dlss", quality: -1, mult: 4, set: {} }]).length, 0)
+            tune.baseLayers = layers
+        }
+        function test_a_full_card_that_is_smooth_is_accepted_without_dlss() {
+            // Measured 2026-12-31 under a game that is not limited: 117 of 100 fps, even, card at 99 %.
+            const T = tune.targetLogic, run = { backend: "vfg", fps: 117, low1: 90, gpu: 99, stuttersPerMin: 0, pacedSec: 6, expiredPct: 0, stepDownSec: 0, pass: false }
+            verify(!T.holds(run, 100)); verify(T.holdsFull(run, 100)); verify(!T.holdsFull(Object.assign({}, run, { fps: 80 }), 100)); verify(!T.holdsFull(Object.assign({}, run, { gpu: 60 }), 100))
+            const keep = [tune.rungs, tune.rung, tune.results, tune.candidates, tune.targetFps, tune.targetBest, tune.guideFull]
+            const step = n => ({ backend: "vfg", quality: 0, mult: 4, set: {}, name: "s" + n })
+            tune.targetFps = 100; tune.rungs = [step(0), step(1), step(2)]; tune.guideFull = false; tune.targetBest = null
+            tune.rung = T.halvingStart(3); tune.candidates = [step(1)]; tune.results = [run]
+            tune.nextRung(run); compare(tune.candidates.length, 2); compare(tune.candidates[1].name, "s0")
+            tune.nextRung(run); compare(tune.candidates.length, 2); verify(tune.guideFull)
+            tune.rungs = keep[0]; tune.rung = keep[1]; tune.results = keep[2]; tune.candidates = keep[3]; tune.targetFps = keep[4]; tune.targetBest = keep[5]; tune.guideFull = keep[6]
+        }
+        function test_stutters_of_the_game_do_not_reject_vfg() {
+            // Measured 2026-12-31: VFG held 119.6 of 120 at 45 % GPU and lost to XeSS, whose stutters nobody measures.
+            const T = tune.targetLogic, run = { fps: 119.6, low1: 60, gpu: 45, stuttersPerMin: 60, pacedSec: 60, expiredPct: 0, stepDownSec: 0 }
+            verify(!T.holds(run, 120)); verify(T.roughOutside(run, 120))
+            for (const o of [{ fps: 100 }, { gpu: 80 }, { stepDownSec: 2 }, { expiredPct: 5 }, { unmeasuredRhythm: true }, { gpu: -1 }]) verify(!T.roughOutside(Object.assign({}, run, o), 120))
+        }
         function test_only_setups_that_hold_are_listed() {
             const r = (name, pass, fps) => ({ name: name, wish: "photo", kind: "guide", pass: pass, fps: fps, target: 120, gpu: 80, score: 1, badges: [], shot: null })
             tune.finishGuide([r("a", false, 70), r("b", true, 119), r("c", false, 90)])
@@ -248,7 +381,7 @@ Item {
             let c = tune.buildRenderCandidates().find(x => x.kind === "photo")
             const sizes = []
             while ((c = tune.smallerSize(c)) !== null) { sizes.push(c.set.sizePercent); compare(c.kind, "photo"); compare(c.set.performance, c.set.sizePercent < 80 ? 1 : 0) }
-            compare(sizes.join(), "90,80,65,50")
+            compare(sizes.join(), "80,65,50")
             compare(tune.smallerSize({ kind: "current", set: {} }), null)
         }
         // A picture whose measurements follow the settings: the search has to end nearer to

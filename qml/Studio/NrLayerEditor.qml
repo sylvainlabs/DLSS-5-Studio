@@ -312,10 +312,10 @@ ColumnLayout {
             onEdited: amount => editor.edited(editor.layerData.index,"skin",amount)
         }
         VRow {
-            label: qsTr("画面风格（实验）")
+            label: qsTr("画面风格")
             VSeg {
                 objectName: "nr-style"
-                options: [{id:"0",label:"0"},{id:"1",label:"1"},{id:"2",label:"2"}]
+                options: [{id:"0",label:"0 · "+qsTr("自然写实")},{id:"1",label:"1 · "+qsTr("影院立体")},{id:"2",label:"2 · "+qsTr("通透鲜活")}]
                 current: String(editor.layerData.style)
                 onPicked: id => editor.edited(editor.layerData.index,"style",Number(id))
             }

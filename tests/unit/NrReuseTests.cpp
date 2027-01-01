@@ -116,18 +116,18 @@ int main()
         // At level 1 the mean drops; still over: keeps raising, one step at a time.
         change.reset();
         const int64_t start = t;
-        for (; t <= start + 3 * second && !change; t += second / 4) change = c.observe(t, 15.5, 60, 10.0, 13.333);
-        check("still over budget raises again after settling", change && *change == 2 && t - start >= second);
+        for (; t <= start + 5 * second && !change; t += second / 4) change = c.observe(t, 15.5, 60, 10.0, 13.333);
+        check("still over budget raises again after settling", change && *change == 2 && t - start >= 2 * second);
         // Comfortably under budget, but one level down would add (1/3-1/4)*10 ms:
-        // 9 + 0.83 = 9.83 < 0.85*13.333 = 11.33, so it steps down after 3 s.
+        // 9 + 0.83 = 9.83 < 0.85*13.333 = 11.33, so it steps down, but not before its pause is over.
         change.reset();
         const int64_t low = t;
-        for (; t <= low + 6 * second && !change; t += second / 4) change = c.observe(t, 9.0, 60, 10.0, 13.333);
-        check("sustained headroom lowers the level after ~3 s", change && *change == 1 && t - low >= 3 * second);
+        for (; t <= low + 24 * second && !change; t += second / 4) change = c.observe(t, 9.0, 60, 10.0, 13.333);
+        check("sustained headroom lowers the level after ~20 s", change && *change == 1 && t - low >= 18 * second);
         // Under budget, but the lower level would not fit with room: hold.
         change.reset();
         const int64_t hold = t;
-        for (; t <= hold + 8 * second && !change; t += second / 4) change = c.observe(t, 10.5, 60, 10.0, 13.333);
+        for (; t <= hold + 30 * second && !change; t += second / 4) change = c.observe(t, 10.5, 60, 10.0, 13.333);
         check("no step down when the lower level would not fit", !change && c.level() == 1);
         // Too few samples or no budget: no decision.
         engine::AutoNrReuseController d;
@@ -136,6 +136,20 @@ int main()
         for (int64_t u = 0; u <= 5 * second; u += second / 4)
             none &= !d.observe(u, 30.0, 4, 10.0, 13.333) && !d.observe(u, 30.0, 60, 10.0, 0.0);
         check("no decision without samples or budget", none && d.level() == 0);
+        { // At the limit: fits at 1/4, does not fit without reuse although the estimate says so.
+            engine::AutoNrReuseController limit; limit.reset(0); int changes = 0;
+            for (int64_t u = 0; u <= 120 * second; u += second / 4)
+                if (limit.observe(u, limit.level() ? 9.0 : 14.0, 60, 4.0, 13.333)) ++changes;
+            check("at the limit Auto does not try again and again", changes <= 7);
+        }
+        { // Stalls empty the window now and then: the overload is still seen.
+            engine::AutoNrReuseController stall; stall.reset(0); int n = 0;
+            for (int64_t u = 0; u <= 6 * second; u += second / 4, ++n) stall.observe(u, 30.0, n % 2 ? 60 : 4, 20.0, 13.333);
+            check("stalls do not hide an overload", stall.level() >= 1);
+        }
+        { engine::AutoNrReuseController h; h.reset(0); h.hold(5 * second); bool none = true;
+          for (int64_t u = 0; u < 5 * second; u += second / 4) none &= !h.observe(u, 30.0, 60, 20.0, 13.333);
+          check("waits after a multiplier change", none); }
         // Never beyond 1/2.
         engine::AutoNrReuseController e;
         e.reset(0);

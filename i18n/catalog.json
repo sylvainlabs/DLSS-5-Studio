@@ -1396,6 +1396,21 @@
    "pl": "Maksymalnie %2 × %1"
   },
   {
+   "zh": "%1 正在大量占用显卡：请关闭或暂停它",
+   "src": "qml/SimplePanel.qml",
+   "zh-TW": "%1 正在大量占用顯示卡：請關閉或暫停它",
+   "en": "%1 is using a lot of the graphics card: close it or pause it",
+   "ja": "%1 がグラフィックカードを大量に使用中：終了するか一時停止してください",
+   "ko": "%1이(가) 그래픽 카드를 많이 쓰고 있습니다: 닫거나 일시 중지하세요",
+   "es": "%1 ocupa gran parte de la tarjeta gráfica: ciérrelo o póngalo en pausa",
+   "fr": "%1 occupe une grande partie de la carte graphique : fermez-le ou mettez-le en pause",
+   "de": "%1 beansprucht die Grafikkarte stark: schließen oder pausieren Sie es",
+   "pt-BR": "%1 está usando muito a placa de vídeo: feche-o ou pause-o",
+   "ru": "%1 сильно загружает видеокарту: закройте или приостановите его",
+   "tr": "%1 ekran kartını çok kullanıyor: kapatın ya da duraklatın",
+   "pl": "%1 mocno obciąża kartę graficzną: zamknij go lub wstrzymaj"
+  },
+  {
    "zh": "%1 正在运行。它会同时挂接界面和视频两个画面，可能让 DLSS 5 Studio 卡死；开启兼容绘制需重启 DLSS 5 Studio，重启后界面改用软件绘制，它只作用在视频上。现在重启吗？当前播放或串流将停止。",
    "src": "qml/Main.qml",
    "zh-TW": "%1 正在執行。它會同時掛接介面和影片兩個畫面，可能讓 DLSS 5 Studio 卡死；啟用相容繪製需重新啟動 DLSS 5 Studio，重新啟動後介面改用軟體繪製，它只作用在影片上。現在重新啟動嗎？目前的播放或串流將停止。",
@@ -2864,21 +2879,6 @@
    "ru": "A · Высокая точность",
    "tr": "A · Yüksek Hassasiyet",
    "pl": "A · Wysoka precyzja"
-  },
-  {
-   "zh": "AI 增强省性能模式（隔帧复用）",
-   "src": "qml/ProPage.qml",
-   "zh-TW": "AI 增強省效能模式（隔幀複用）",
-   "en": "AI Enhance Power-Saver (Frame Reuse)",
-   "ja": "AI 高画質化の省負荷モード（フレーム再利用）",
-   "ko": "AI 화질 향상 절전 모드 (프레임 재사용)",
-   "es": "Modo ahorro de IA (reutilización de fotogramas)",
-   "fr": "Mode économie IA (réutilisation d'images)",
-   "de": "KI-Sparmodus (Frame-Wiederverwendung)",
-   "pt-BR": "Modo econômico de IA (reuso de quadros)",
-   "ru": "Экономия ИИ-улучшения (повтор кадров)",
-   "tr": "AI İyileştirme Güç Tasarrufu (Kare Yeniden Kullanımı)",
-   "pl": "Oszczędzanie energii przy ulepszaniu AI (ponowne użycie klatek)"
   },
   {
    "zh": "AI 模型强度",
@@ -6391,6 +6391,36 @@
    "pl": "Rdzeń NGX"
   },
   {
+   "zh": "NR Boost（自动省性能）",
+   "src": "qml/ProPage.qml",
+   "zh-TW": "NR Boost（自動省效能）",
+   "en": "NR Boost (automatic load relief)",
+   "ja": "NR Boost（自動で負荷軽減）",
+   "ko": "NR Boost (자동 부하 절감)",
+   "es": "NR Boost (alivio automático de la GPU)",
+   "fr": "NR Boost (allègement automatique)",
+   "de": "NR Boost (automatische Entlastung)",
+   "pt-BR": "NR Boost (alívio automático da GPU)",
+   "ru": "NR Boost (автоматическая разгрузка)",
+   "tr": "NR Boost (otomatik yük azaltma)",
+   "pl": "NR Boost (automatyczne odciążenie)"
+  },
+  {
+   "zh": "NR Boost（自动）",
+   "src": "qml/SimplePanel.qml",
+   "zh-TW": "NR Boost（自動）",
+   "en": "NR Boost (auto)",
+   "ja": "NR Boost（自動）",
+   "ko": "NR Boost (자동)",
+   "es": "NR Boost (auto)",
+   "fr": "NR Boost (auto)",
+   "de": "NR Boost (Auto)",
+   "pt-BR": "NR Boost (auto)",
+   "ru": "NR Boost (авто)",
+   "tr": "NR Boost (otomatik)",
+   "pl": "NR Boost (auto)"
+  },
+  {
    "zh": "NR 保护区域",
    "src": "src/engine/EffectChain.cpp",
    "zh-TW": "NR 保護區域",
@@ -6884,6 +6914,21 @@
    "ru": "Авто NR %1 % · %2 × %3",
    "tr": "Otomatik NR %1% · %2×%3",
    "pl": "Automatyczne NR %1% · %2×%3"
+  },
+  {
+   "zh": "NR 计算的画面大小：越高越清晰，也越占显卡",
+   "src": "qml/SimplePanel.qml",
+   "zh-TW": "NR 計算的畫面大小：越高越清晰，也越占顯示卡",
+   "en": "Size of the picture NR works on: higher is sharper, and heavier for the GPU",
+   "ja": "NR が処理する画像の大きさ。高いほど鮮明で、GPU の負荷も増えます",
+   "ko": "NR이 처리하는 화면 크기: 높을수록 선명하지만 GPU 부담도 커집니다",
+   "es": "Tamaño de imagen con el que trabaja NR: más alto, más nítido y más carga para la GPU",
+   "fr": "Taille de l’image calculée par NR : plus haut, c’est plus net, mais plus lourd pour la carte graphique",
+   "de": "Größe des Bildes, mit dem NR arbeitet: höher ist schärfer, belastet die GPU aber mehr",
+   "pt-BR": "Tamanho da imagem processada pelo NR: mais alto é mais nítido e pesa mais na GPU",
+   "ru": "Размер кадра, с которым работает NR: выше — чётче, но больше нагрузка на видеокарту",
+   "tr": "NR’nin işlediği görüntü boyutu: yükseldikçe daha net, ekran kartı için daha ağır",
+   "pl": "Rozmiar obrazu przetwarzanego przez NR: wyżej to ostrzej, ale większe obciążenie karty"
   },
   {
    "zh": "NR 输出稳定器",
@@ -8639,6 +8684,21 @@
    "ru": "RivaTuner установлен, но не запущен.",
    "tr": "RivaTuner yüklü ama çalışmıyor.",
    "pl": "RivaTuner jest zainstalowany, ale nie działa."
+  },
+  {
+   "zh": "RivaTuner 的全局配置（Global）把所有程序限制在 %1 FPS，DLSS 5 Studio 忽略它，但游戏不会。请在 RivaTuner 中把它改回 0。",
+   "src": "qml/GameLimitRows.qml",
+   "zh-TW": "RivaTuner 的全域設定（Global）把所有程式限制在 %1 FPS，DLSS 5 Studio 會忽略它，但遊戲不會。請在 RivaTuner 中把它改回 0。",
+   "en": "RivaTuner’s Global profile limits every program to %1 FPS. DLSS 5 Studio ignores it, but games do not. Set it back to 0 in RivaTuner.",
+   "ja": "RivaTuner の Global プロファイルが全プログラムを %1 FPS に制限しています。DLSS 5 Studio は無視しますが、ゲームには効きます。RivaTuner で 0 に戻してください。",
+   "ko": "RivaTuner의 Global 프로필이 모든 프로그램을 %1 FPS로 제한하고 있습니다. DLSS 5 Studio는 무시하지만 게임은 아닙니다. RivaTuner에서 0으로 되돌리세요.",
+   "es": "El perfil Global de RivaTuner limita todos los programas a %1 FPS. DLSS 5 Studio lo ignora, pero los juegos no. Vuelve a ponerlo a 0 en RivaTuner.",
+   "fr": "Le profil Global de RivaTuner limite tous les programmes à %1 FPS. DLSS 5 Studio l’ignore, mais pas les jeux. Remettez-le à 0 dans RivaTuner.",
+   "de": "Das Global-Profil von RivaTuner begrenzt alle Programme auf %1 FPS. DLSS 5 Studio ignoriert es, Spiele nicht. Setzen Sie es in RivaTuner wieder auf 0.",
+   "pt-BR": "O perfil Global do RivaTuner limita todos os programas a %1 FPS. O DLSS 5 Studio ignora-o, mas os jogos não. Volte a colocá-lo em 0 no RivaTuner.",
+   "ru": "Профиль Global в RivaTuner ограничивает все программы до %1 FPS. DLSS 5 Studio его игнорирует, а игры нет. Верните значение 0 в RivaTuner.",
+   "tr": "RivaTuner’ın Global profili tüm programları %1 FPS ile sınırlıyor. DLSS 5 Studio bunu yok sayar, oyunlar saymaz. RivaTuner’da yeniden 0 yapın.",
+   "pl": "Profil Global w RivaTunerze ogranicza wszystkie programy do %1 FPS. DLSS 5 Studio go ignoruje, ale gry nie. Ustaw go z powrotem na 0 w RivaTunerze."
   },
   {
    "zh": "SDK 内部",
@@ -11102,19 +11162,19 @@
    "pl": "Rząd dużych kwadratów, prosto i czytelnie"
   },
   {
-   "zh": "一组补帧的常用耗时占可用时间的比例超过此值就降低倍率。数值越高，3X / 4X 保持得越久，但更容易卡顿；越低，越早降到 2X。默认 90%。",
+   "zh": "一组补帧的常用耗时占可用时间的比例超过此值就降低倍率。数值越高，3X / 4X 保持得越久，但更容易卡顿；越低，越早降到 2X。默认 100%。",
    "src": "qml/NodePage.qml",
-   "zh-TW": "一組補幀的常用耗時佔可用時間的比例超過此值就降低倍率。數值越高，3X / 4X 保持得越久，但更容易卡頓；越低，越早降到 2X。預設 90%。",
-   "en": "The multiplier steps down once a frame generation group usually takes more than this share of the time available. Higher keeps 3X / 4X longer but can stutter; lower drops to 2X sooner. Default 90%.",
-   "ja": "生成フレーム 1 組の処理が、使える時間のこの割合を超えることが多くなると倍率を下げます。高いほど 3X / 4X が長く続きますがカクつくことがあり、低いほど早く 2X になります。既定は 90%。",
-   "ko": "생성 프레임 묶음이 사용 가능한 시간의 이 비율을 자주 넘으면 배율을 내립니다. 높을수록 3X / 4X가 오래가지만 끊길 수 있고, 낮을수록 빨리 2X로 내려갑니다. 기본 90%.",
-   "es": "El multiplicador baja cuando un grupo de fotogramas generados suele tardar más que esta parte del tiempo disponible. Más alto mantiene 3X / 4X más tiempo, pero puede dar tirones; más bajo pasa antes a 2X. Por defecto 90 %.",
-   "fr": "Le multiplicateur baisse quand un groupe d'images prend d'habitude plus que cette part du temps disponible. Plus haut : x3 et x4 tiennent plus longtemps, avec un risque de saccades. Plus bas : retour plus rapide en x2. Par défaut : 90 %.",
-   "de": "Der Multiplikator geht zurück, sobald eine Gruppe erzeugter Bilder meist mehr als diesen Anteil der verfügbaren Zeit braucht. Höher hält 3X / 4X länger, kann aber ruckeln; niedriger wechselt früher auf 2X. Standard 90 %.",
-   "pt-BR": "O multiplicador cai quando um grupo de quadros gerados costuma levar mais que esta parte do tempo disponível. Mais alto mantém 3X / 4X por mais tempo, mas pode engasgar; mais baixo cai antes para 2X. Padrão 90%.",
-   "ru": "Множитель снижается, когда группа сгенерированных кадров обычно занимает больше этой доли доступного времени. Выше — 3X / 4X держится дольше, но возможны рывки; ниже — раньше переход на 2X. По умолчанию 90 %.",
-   "tr": "Üretilen kare grubu çoğunlukla kullanılabilir sürenin bu oranını aşınca çarpan düşer. Yüksek değer 3X / 4X'i daha uzun tutar ama takılabilir; düşük değer daha erken 2X'e iner. Varsayılan 90%.",
-   "pl": "Mnożnik spada, gdy grupa wygenerowanych klatek zwykle zajmuje więcej niż ta część dostępnego czasu. Wyżej: 3X / 4X trwa dłużej, ale może się zacinać; niżej: szybciej przechodzi na 2X. Domyślnie 90%."
+   "zh-TW": "一組補幀的常用耗時佔可用時間的比例超過此值就降低倍率。數值越高，3X / 4X 保持得越久，但更容易卡頓；越低，越早降到 2X。預設 100%。",
+   "en": "The multiplier steps down once a frame generation group usually takes more than this share of the time available. Higher keeps 3X / 4X longer but can stutter; lower drops to 2X sooner. Default 100%.",
+   "ja": "生成フレーム 1 組の処理が、使える時間のこの割合を超えることが多くなると倍率を下げます。高いほど 3X / 4X が長く続きますがカクつくことがあり、低いほど早く 2X になります。既定は 100%。",
+   "ko": "생성 프레임 묶음이 사용 가능한 시간의 이 비율을 자주 넘으면 배율을 내립니다. 높을수록 3X / 4X가 오래가지만 끊길 수 있고, 낮을수록 빨리 2X로 내려갑니다. 기본 100%.",
+   "es": "El multiplicador baja cuando un grupo de fotogramas generados suele tardar más que esta parte del tiempo disponible. Más alto mantiene 3X / 4X más tiempo, pero puede dar tirones; más bajo pasa antes a 2X. Por defecto 100 %.",
+   "fr": "Le multiplicateur baisse quand un groupe d'images prend d'habitude plus que cette part du temps disponible. Plus haut : x3 et x4 tiennent plus longtemps, avec un risque de saccades. Plus bas : retour plus rapide en x2. Par défaut : 100 %.",
+   "de": "Der Multiplikator geht zurück, sobald eine Gruppe erzeugter Bilder meist mehr als diesen Anteil der verfügbaren Zeit braucht. Höher hält 3X / 4X länger, kann aber ruckeln; niedriger wechselt früher auf 2X. Standard 100 %.",
+   "pt-BR": "O multiplicador cai quando um grupo de quadros gerados costuma levar mais que esta parte do tempo disponível. Mais alto mantém 3X / 4X por mais tempo, mas pode engasgar; mais baixo cai antes para 2X. Padrão 100%.",
+   "ru": "Множитель снижается, когда группа сгенерированных кадров обычно занимает больше этой доли доступного времени. Выше — 3X / 4X держится дольше, но возможны рывки; ниже — раньше переход на 2X. По умолчанию 100 %.",
+   "tr": "Üretilen kare grubu çoğunlukla kullanılabilir sürenin bu oranını aşınca çarpan düşer. Yüksek değer 3X / 4X'i daha uzun tutar ama takılabilir; düşük değer daha erken 2X'e iner. Varsayılan 100%.",
+   "pl": "Mnożnik spada, gdy grupa wygenerowanych klatek zwykle zajmuje więcej niż ta część dostępnego czasu. Wyżej: 3X / 4X trwa dłużej, ale może się zacinać; niżej: szybciej przechodzi na 2X. Domyślnie 100%."
   },
   {
    "zh": "一键保流畅：关闭补帧",
@@ -11237,19 +11297,19 @@
    "pl": "Szybkie zmniejszenie obciążenia: włącz DLSS Performance"
   },
   {
-   "zh": "一键省载：开启 NR 隔帧复用",
+   "zh": "一键省载：开启 NR Boost",
    "src": "src/ui/bridge/FrameGeneration.cpp",
-   "zh-TW": "一鍵省載：開啟 NR 隔幀複用",
-   "en": "Quick Reduce: Enable NR Frame Reuse",
-   "ja": "ワンクリック軽減：NR フレーム再利用をオン",
-   "ko": "원클릭 절감: NR 프레임 재사용 켜기",
-   "es": "Aliviar carga: activar reuso NR",
-   "fr": "Alléger : activer réutilisation NR",
-   "de": "Last senken: NR-Wiederverwendung ein",
-   "pt-BR": "Aliviar GPU: ativar reuso NR",
-   "ru": "Снизить нагрузку: повтор кадров NR",
-   "tr": "Hızlı Yük Azalt: NR Kare Yeniden Kullanımını Aç",
-   "pl": "Szybkie zmniejszenie obciążenia: włącz ponowne użycie klatek NR"
+   "zh-TW": "一鍵省載：開啟 NR Boost",
+   "en": "Quick Reduce: turn on NR Boost",
+   "ja": "負荷軽減：NR Boost をオン",
+   "ko": "부하 절감: NR Boost 켜기",
+   "es": "Aliviar: activar NR Boost",
+   "fr": "Alléger : activer NR Boost",
+   "de": "Entlasten: NR Boost einschalten",
+   "pt-BR": "Aliviar: ativar NR Boost",
+   "ru": "Разгрузить: включить NR Boost",
+   "tr": "Yükü azalt: NR Boost'u aç",
+   "pl": "Odciąż: włącz NR Boost"
   },
   {
    "zh": "一键设定开关和数值，肤色范围与人脸识别保持不变",
@@ -13260,6 +13320,21 @@
    "ru": "С",
    "tr": "Orta",
    "pl": "M"
+  },
+  {
+   "zh": "中间帧可能缺少部分增强，画面会闪烁，30 fps 左右时尤其明显。",
+   "src": "qml/ProPage.qml",
+   "zh-TW": "中間幀可能缺少部分增強，畫面會閃爍，30 fps 左右時尤其明顯。",
+   "en": "The picture in between can miss part of the enhancement, so the image may flicker, most of all around 30 FPS.",
+   "ja": "中間のフレームでは補正の一部が欠けることがあり、特に30 FPS前後で画面がちらつくことがあります。",
+   "ko": "중간 프레임은 보정 일부가 빠질 수 있어, 특히 30 FPS 부근에서 화면이 깜박일 수 있습니다.",
+   "es": "La imagen intermedia puede perder parte de la mejora: la imagen puede parpadear, sobre todo cerca de 30 FPS.",
+   "fr": "L’image intermédiaire peut perdre une partie du traitement : l’image peut scintiller, surtout vers 30 FPS.",
+   "de": "Dem Bild dazwischen kann ein Teil der Verbesserung fehlen: Das Bild kann flimmern, vor allem um 30 FPS.",
+   "pt-BR": "A imagem intermediária pode perder parte do tratamento: a imagem pode cintilar, sobretudo perto de 30 FPS.",
+   "ru": "Промежуточный кадр может терять часть обработки: изображение может мерцать, особенно около 30 FPS.",
+   "tr": "Aradaki kare iyileştirmenin bir kısmını kaybedebilir: görüntü, özellikle 30 FPS civarında titreyebilir.",
+   "pl": "Klatka pośrednia może stracić część ulepszenia: obraz może migotać, zwłaszcza przy około 30 FPS."
   },
   {
    "zh": "中间调",
@@ -17417,6 +17492,36 @@
    "pl": "Ton i pasma"
   },
   {
+   "zh": "光影更有层次",
+   "src": "qml/AutoTunePanel.qml",
+   "zh-TW": "光影更有層次",
+   "en": "More depth",
+   "ja": "奥行きのある光と影",
+   "ko": "더 깊이 있는 명암",
+   "es": "Más profundidad",
+   "fr": "Plus de relief",
+   "de": "Mehr Tiefe",
+   "pt-BR": "Mais profundidade",
+   "ru": "Больше глубины",
+   "tr": "Daha fazla derinlik",
+   "pl": "Więcej głębi"
+  },
+  {
+   "zh": "光影更立体，肤色保持真实",
+   "src": "qml/AutoTunePanel.qml",
+   "zh-TW": "光影更立體，膚色保持真實",
+   "en": "More depth in light and shadow, true skin colours",
+   "ja": "光と影に奥行き、肌の色は自然なまま",
+   "ko": "빛과 그림자에 깊이를 더하고 피부색은 그대로",
+   "es": "Más profundidad en luces y sombras, piel con su color real",
+   "fr": "Lumières et ombres plus marquées, couleur de peau fidèle",
+   "de": "Mehr Tiefe in Licht und Schatten, echte Hautfarben",
+   "pt-BR": "Mais profundidade em luz e sombra, cor de pele fiel",
+   "ru": "Больше глубины в свете и тенях, естественный цвет кожи",
+   "tr": "Işık ve gölgede daha fazla derinlik, gerçek ten rengi",
+   "pl": "Więcej głębi w świetle i cieniu, wierny kolor skóry"
+  },
+  {
    "zh": "光流",
    "src": "qml/NodePage.qml",
    "zh-TW": "光流",
@@ -17805,21 +17910,6 @@
    "ru": "Полный экран (двойной щелчок по картинке / F11)",
    "tr": "Tam ekran (görüntüye çift tıklayın / F11)",
    "pl": "Pełny ekran (dwukrotne kliknięcie obrazu / F11)"
-  },
-  {
-   "zh": "全屏缩放已启用：键盘和手柄控制源窗口，鼠标点击已拦截以免错位；需要鼠标穿透时切回贴合原窗口",
-   "src": "src/ui/bridge/Capture.cpp",
-   "zh-TW": "全螢幕縮放已啟用：鍵盤和手把控制來源視窗，滑鼠點擊已攔截以免錯位；需要滑鼠穿透時切回貼合原視窗",
-   "en": "Fullscreen scaling is active. Keyboard and gamepad control the source window; mouse clicks are blocked to avoid misalignment. Return to original-window alignment for mouse passthrough.",
-   "ja": "全画面拡大を有効にしました。キーボードとゲームパッドは元のウィンドウを操作し、位置ずれを防ぐためマウスクリックを遮断します。マウス透過には元のウィンドウに合わせる表示へ戻してください。",
-   "ko": "전체 화면 크기 조절 중입니다. 키보드·게임패드 입력은 대상 창으로 보내지만 위치 오차를 막기 위해 마우스 클릭은 차단합니다. 마우스를 전달하려면 원본 창 정렬로 돌아가세요.",
-   "es": "El escalado de pantalla completa está activo. El teclado y el gamepad controlan la ventana fuente; los clics del ratón se bloquean para evitar la desalineación. Volver a la alineación original-ventana para el paso del ratón.",
-   "fr": "L'échelle en plein écran est active. Clavier et gamepad contrôlent la fenêtre source; les clics de souris sont bloqués pour éviter un désalignement. Retour à l'alignement de la fenêtre originale pour la passe de souris.",
-   "de": "Die Fullscreen-Skalierung ist aktiv. Tastatur und Gamepad steuern das Quellfenster; Mausklicks werden blockiert, um Fehlausrichtungen zu vermeiden. Zurück zur ursprünglichen Fensterausrichtung für den Mausdurchgang.",
-   "pt-BR": "A escala de ecrã completo está activa. Teclado e Gamepad controlar a janela de origem; cliques do mouse são bloqueados para evitar desalinhamento. Voltar ao alinhamento da janela original para a passagem do mouse.",
-   "ru": "Полноэкранное масштабирование является активным. Клавиатура и геймпад контролируют окно источника; щелчки мыши блокируются, чтобы избежать смещения. Вернитесь к выравниванию исходного окна для прохождения мыши.",
-   "tr": "Fullscreen scaling is active. Keyboard and gamepad control the source window; mouse clicks are blocked to avoid misalignment. Return to original-window alignment for mouse passthrough.",
-   "pl": "Fullscreen scaling is active. Keyboard and gamepad control the source window; mouse clicks are blocked to avoid misalignment. Return to original-window alignment for mouse passthrough."
   },
   {
    "zh": "全屏自动开启系统 HDR",
@@ -19141,6 +19231,21 @@
    "ru": "Предотвращает провал в чёрный и сохраняет детали в тенях",
    "tr": "Gölgelerin aşırı kararmasını önler ve karanlık bölge detaylarını korur",
    "pl": "Zapobiega zbyt mocnemu ściemnianiu cieni i zachowuje ich szczegóły"
+  },
+  {
+   "zh": "减少锐化和人工感",
+   "src": "qml/AutoTunePanel.qml",
+   "zh-TW": "減少銳化和人工感",
+   "en": "Less sharpening, less artificial",
+   "ja": "シャープ化と不自然さを抑える",
+   "ko": "과한 선명화와 인위적인 느낌 감소",
+   "es": "Menos realce, menos artificial",
+   "fr": "Moins d’accentuation, moins artificiel",
+   "de": "Weniger Schärfung, weniger künstlich",
+   "pt-BR": "Menos nitidez forçada, menos artificial",
+   "ru": "Меньше резкости и искусственности",
+   "tr": "Daha az keskinleştirme, daha az yapay",
+   "pl": "Mniej wyostrzania i sztuczności"
   },
   {
    "zh": "减轻复杂纹理与字幕边缘的细微帧间闪烁（需光流）",
@@ -22774,21 +22879,6 @@
    "pl": "Anuluj połączenie"
   },
   {
-   "zh": "取消限制",
-   "src": "qml/GameLimitRows.qml",
-   "zh-TW": "取消限制",
-   "en": "Remove the limit",
-   "ja": "制限を解除",
-   "ko": "제한 해제",
-   "es": "Quitar el límite",
-   "fr": "Retirer la limite",
-   "de": "Begrenzung aufheben",
-   "pt-BR": "Remover o limite",
-   "ru": "Снять ограничение",
-   "tr": "Sınırı kaldır",
-   "pl": "Usuń limit"
-  },
-  {
    "zh": "取消静音",
    "src": "qml/CineBar.qml",
    "zh-TW": "取消靜音",
@@ -23029,6 +23119,21 @@
    "pl": "tylko podgląd na żywo"
   },
   {
+   "zh": "只在显卡跟不上时启用，并逐级加大：先每 4 帧复用 1 帧，再每 3 帧，最多每 2 帧。每升一级都会先看是否够用。",
+   "src": "qml/SimplePanel.qml",
+   "zh-TW": "只在顯示卡跟不上時啟用，並逐級加大：先每 4 幀複用 1 幀，再每 3 幀，最多每 2 幀。每升一級都會先看是否夠用。",
+   "en": "Only used when the graphics card can’t keep up, one step at a time: one picture in 4 is reused, then one in 3, and one in 2 at most. The app checks whether each step is enough before the next one.",
+   "ja": "GPU が追いつかないときだけ段階的に働きます。再利用は 4 枚に 1 枚、次に 3 枚に 1 枚、最大で 2 枚に 1 枚です。次の段階へ進む前に、今の段階で足りるか確認します。",
+   "ko": "그래픽 카드가 따라가지 못할 때만 단계적으로 작동합니다. 4장 중 1장, 다음은 3장 중 1장, 최대 2장 중 1장을 재사용합니다. 다음 단계로 가기 전에 현재 단계로 충분한지 확인합니다.",
+   "es": "Solo se usa si la tarjeta gráfica no da abasto, paso a paso: se reutiliza una imagen de cada 4, luego de cada 3 y como máximo de cada 2. La app comprueba si cada paso basta antes del siguiente.",
+   "fr": "Ne s’active que si la carte graphique ne suit plus, par paliers : une image réutilisée sur 4, puis sur 3, et sur 2 au maximum. L’app vérifie si chaque palier suffit avant de passer au suivant.",
+   "de": "Nur aktiv, wenn die Grafikkarte nicht mehr mitkommt, in Stufen: eines von 4 Bildern wird wiederverwendet, dann eines von 3, höchstens eines von 2. Die App prüft vor jeder weiteren Stufe, ob die aktuelle reicht.",
+   "pt-BR": "Só é usado quando a placa gráfica não acompanha, por etapas: uma imagem reutilizada em cada 4, depois em cada 3 e no máximo em cada 2. A app verifica se cada etapa basta antes da seguinte.",
+   "ru": "Включается, только когда видеокарта не успевает, по шагам: повторно используется один кадр из 4, затем из 3, максимум из 2. Перед следующим шагом приложение проверяет, хватает ли текущего.",
+   "tr": "Yalnızca ekran kartı yetişemediğinde, adım adım devreye girer: 4 kareden biri, sonra 3’te biri, en fazla 2’de biri yeniden kullanılır. Uygulama her adımın yetip yetmediğine bakar, sonra devam eder.",
+   "pl": "Działa tylko wtedy, gdy karta nie nadąża, stopniowo: ponownie używana jest jedna klatka na 4, potem na 3, najwyżej na 2. Przed kolejnym krokiem aplikacja sprawdza, czy obecny wystarcza."
+  },
+  {
    "zh": "只在这个亮度以下的暗部生效",
    "src": "qml/ProDisplayPanel.qml",
    "zh-TW": "只在這個亮度以下的暗部生效",
@@ -23057,21 +23162,6 @@
    "ru": "Обрабатывает только видео, помеченное как переплетенное, используя GPU при декодировании на аппаратном обеспечении. Программное декодирование использует совместимый фильтр. Применяется при следующем открытии видео.",
    "tr": "Yalnızca taramalı olarak işaretlenmiş videoyu işler; donanımsal çözmede GPU kullanır. Yazılımla çözme uyumlu bir filtre kullanır. Bir sonraki video açılışında uygulanır.",
    "pl": "Przetwarza tylko wideo oznaczone jako z przeplotem, używając GPU przy dekodowaniu sprzętowym. Dekodowanie programowe używa filtra zgodnego. Zacznie obowiązywać przy następnym otwarciu wideo."
-  },
-  {
-   "zh": "只显示比当前设置更好的方案。你的预设没有改动，喜欢再保存。",
-   "src": "qml/AutoTunePanel.qml",
-   "zh-TW": "只顯示比目前設定更好的方案。你的預設沒有改動，喜歡再儲存。",
-   "en": "Only setups that beat your current one are shown. Your preset is unchanged; save one if you like it.",
-   "ja": "今の設定より良い案だけを表示しています。プリセットは変更していません。気に入ったら保存してください。",
-   "ko": "현재 설정보다 나은 방안만 표시합니다. 프리셋은 바뀌지 않았으니 마음에 들면 저장하세요.",
-   "es": "Solo se muestran los ajustes mejores que el actual. Tu preajuste no ha cambiado; guarda uno si te gusta.",
-   "fr": "Seuls les réglages meilleurs que l’actuel sont affichés. Ton préréglage n’a pas changé : enregistre si ça te plaît.",
-   "de": "Nur bessere Einstellungen als die aktuelle werden gezeigt. Deine Voreinstellung ist unverändert; speichere, was dir gefällt.",
-   "pt-BR": "Só aparecem ajustes melhores que o atual. Sua predefinição não mudou; salve se gostar.",
-   "ru": "Показаны только варианты лучше текущего. Ваш пресет не изменён; сохраните, если понравится.",
-   "tr": "Yalnızca mevcut ayardan iyi olanlar gösterilir. Ön ayarın değişmedi; beğenirsen kaydet.",
-   "pl": "Pokazano tylko ustawienia lepsze od obecnych. Twój preset się nie zmienił; zapisz, jeśli ci się podoba."
   },
   {
    "zh": "只有节点模式使用编辑连接",
@@ -23282,6 +23372,21 @@
    "ru": "Можно закрыть это окно и продолжать. При рывке нажмите Ctrl+Alt+M (отметок: %1).",
    "tr": "Bu pencereyi kapatıp DLSS 5 Studio'yı kullanmaya devam edebilirsiniz. Takıldığında Ctrl+Alt+M'ye basın (şimdiye kadar %1 işaret).",
    "pl": "Możesz zamknąć to okno i nadal używać Veyry. Naciśnij Ctrl+Alt+M, gdy wystąpi zacięcie (dotychczas znaczników: %1)."
+  },
+  {
+   "zh": "可以多选。AI 从当前设置出发，自动加强或减弱，给出 4 个方案；每个方案都处理所有选中的方面。",
+   "src": "qml/AutoTunePanel.qml",
+   "zh-TW": "可以多選。AI 從目前設定出發，自動加強或減弱，給出 4 個方案；每個方案都處理所有選中的方面。",
+   "en": "Tick one or more. The AI starts from the current settings, turns things up or down, and gives 4 proposals. Each one works on everything you ticked.",
+   "ja": "複数選択できます。AI が現在の設定を基に強めたり弱めたりして、4 つの案を出します。どの案も選んだ点すべてを扱います。",
+   "ko": "여러 개를 선택할 수 있습니다. AI가 현재 설정에서 시작해 높이거나 낮추며 4가지 제안을 냅니다. 각 제안은 선택한 항목을 모두 다룹니다.",
+   "es": "Marca uno o varios. La IA parte de los ajustes actuales, sube o baja lo necesario y da 4 propuestas. Cada una trata todo lo marcado.",
+   "fr": "Cochez un ou plusieurs points. L’IA part du réglage actuel, accentue ou diminue, et donne 4 propositions. Chacune traite tous les points cochés.",
+   "de": "Ein oder mehrere Punkte ankreuzen. Die KI geht von den aktuellen Einstellungen aus, verstärkt oder verringert und liefert 4 Vorschläge. Jeder behandelt alle gewählten Punkte.",
+   "pt-BR": "Marque um ou mais. A IA parte das definições atuais, aumenta ou reduz e dá 4 propostas. Cada uma trata tudo o que marcou.",
+   "ru": "Отметьте один или несколько пунктов. ИИ исходит из текущих настроек, усиливает или ослабляет и даёт 4 варианта. Каждый учитывает все выбранные пункты.",
+   "tr": "Bir veya daha fazlasını işaretleyin. Yapay zekâ mevcut ayarlardan başlar, artırır veya azaltır ve 4 öneri verir. Her biri işaretli tüm noktaları ele alır.",
+   "pl": "Zaznacz jeden lub więcej punktów. AI zaczyna od bieżących ustawień, wzmacnia lub osłabia i daje 4 propozycje. Każda obejmuje wszystkie zaznaczone punkty."
   },
   {
    "zh": "可以柔和过渡",
@@ -25459,6 +25564,21 @@
    "pl": "Zaloguj się w przeglądarce na konto PSN używane na konsoli. Na konsoli musi być włączone Remote Play; przy pierwszym połączeniu ta sama sieć LAN nie jest wymagana."
   },
   {
+   "zh": "在游戏画面之间补出更多画面：更流畅，也更占显卡",
+   "src": "qml/SimplePanel.qml",
+   "zh-TW": "在遊戲畫面之間補出更多畫面：更流暢，也更占顯示卡",
+   "en": "Adds pictures between those of the game: smoother, and heavier for the GPU",
+   "ja": "ゲームの画像の間に画像を追加します。滑らかになり、GPU の負荷も増えます",
+   "ko": "게임 화면 사이에 화면을 추가합니다. 더 부드럽지만 GPU 부담도 커집니다",
+   "es": "Añade imágenes entre las del juego: más fluido y más carga para la GPU",
+   "fr": "Ajoute des images entre celles du jeu : plus fluide, mais plus lourd pour la carte graphique",
+   "de": "Fügt Bilder zwischen denen des Spiels ein: flüssiger, belastet die GPU aber mehr",
+   "pt-BR": "Adiciona imagens entre as do jogo: mais fluido e pesa mais na GPU",
+   "ru": "Добавляет кадры между кадрами игры: плавнее, но больше нагрузка на видеокарту",
+   "tr": "Oyunun kareleri arasına kare ekler: daha akıcı, ekran kartı için daha ağır",
+   "pl": "Dodaje klatki między klatkami gry: płynniej, ale większe obciążenie karty"
+  },
+  {
    "zh": "在游戏里关闭垂直同步：它的窗口被遮住时，垂直同步会打乱节奏。",
    "src": "qml/StutterWords.qml",
    "zh-TW": "在遊戲裡關閉垂直同步：它的視窗被遮住時，垂直同步會打亂節奏。",
@@ -25835,7 +25955,7 @@
   },
   {
    "zh": "均衡",
-   "src": "qml/BeautyEditor.qml",
+   "src": "qml/AutoTunePanel.qml",
    "zh-TW": "均衡",
    "en": "Balanced",
    "ja": "バランス",
@@ -26027,21 +26147,6 @@
    "ru": "Заполнить экран",
    "tr": "Fill screen",
    "pl": "Fill screen"
-  },
-  {
-   "zh": "填满屏幕支持键盘和手柄；需要精确鼠标穿透时请选择贴合原窗口",
-   "src": "qml/ScreenSourceDialog.qml",
-   "zh-TW": "填滿螢幕支援鍵盤和手把；需要精確滑鼠穿透時請選擇貼合原視窗",
-   "en": "Fill screen supports keyboard and gamepad. Choose original-window alignment for precise mouse passthrough.",
-   "ja": "画面全体に表示する場合はキーボードとゲームパッドを使用できます。正確なマウス透過には元のウィンドウに合わせてください。",
-   "ko": "화면 채우기에서는 키보드와 게임패드를 사용할 수 있습니다. 마우스 위치를 정확히 전달하려면 원본 창 정렬을 선택하세요.",
-   "es": "La pantalla de relleno soporta teclado y gamepad. Elija la alineación original-ventana para el paso preciso del ratón.",
-   "fr": "Remplir l'écran prend en charge le clavier et le gamepad. Choisissez l'alignement de la fenêtre originale pour un passage précis de la souris.",
-   "de": "Der Füllbildschirm unterstützt Tastatur und Gamepad. Wählen Sie die Original-Fensterausrichtung für einen präzisen Mausdurchgang.",
-   "pt-BR": "Fill tela suporta teclado e gamepad. Escolha o alinhamento da janela original para a passagem precisa do mouse.",
-   "ru": "Экран Fill поддерживает клавиатуру и геймпад. Выберите выравнивание оригинального окна для точного прохождения мыши.",
-   "tr": "Fill screen supports keyboard and gamepad. Choose original-window alignment for precise mouse passthrough.",
-   "pl": "Fill screen supports keyboard and gamepad. Choose original-window alignment for precise mouse passthrough."
   },
   {
    "zh": "填满窗口",
@@ -28969,6 +29074,21 @@
    "pl": "Kontrast"
   },
   {
+   "zh": "对比度 %1%",
+   "src": "qml/AutoTunePanel.qml",
+   "zh-TW": "對比度 %1%",
+   "en": "Contrast %1%",
+   "ja": "コントラスト %1%",
+   "ko": "대비 %1%",
+   "es": "Contraste %1 %",
+   "fr": "Contraste %1 %",
+   "de": "Kontrast %1 %",
+   "pt-BR": "Contraste %1%",
+   "ru": "Контраст %1 %",
+   "tr": "Kontrast %1%",
+   "pl": "Kontrast %1%"
+  },
+  {
    "zh": "对比时补帧暂停，关闭对比后恢复",
    "src": "qml/FullscreenTimingPanel.qml",
    "zh-TW": "對比時補幀暫停，關閉對比後恢復",
@@ -28982,6 +29102,21 @@
    "ru": "Поколение кадров приостанавливается при сравнении и возобновляется, когда сравнение отключено",
    "tr": "Karşılaştırma sırasında kare üretimi duraklar, karşılaştırma kapanınca devam eder",
    "pl": "Generowanie klatek jest wstrzymywane podczas porównywania i wznawiane po jego wyłączeniu"
+  },
+  {
+   "zh": "对比更强，画面更立体",
+   "src": "qml/AutoTunePanel.qml",
+   "zh-TW": "對比更強，畫面更立體",
+   "en": "Stronger contrast between light and dark",
+   "ja": "光と影のコントラストを強く",
+   "ko": "빛과 그림자의 대비를 강하게",
+   "es": "Más contraste entre luz y sombra",
+   "fr": "Contraste plus marqué entre ombre et lumière",
+   "de": "Stärkerer Kontrast zwischen Licht und Schatten",
+   "pt-BR": "Mais contraste entre luz e sombra",
+   "ru": "Сильнее контраст света и тени",
+   "tr": "Işık ve gölge arasında daha güçlü kontrast",
+   "pl": "Mocniejszy kontrast światła i cienia"
   },
   {
    "zh": "对比模式下补帧暂停（对比只能用真实帧），关闭对比后自动恢复",
@@ -31144,6 +31279,21 @@
    "pl": "Wył. · ustawienia zachowane, ale niezastosowane"
   },
   {
+   "zh": "已关闭 · 只在显卡跟不上时启用，最高省 30–50% 耗时",
+   "src": "qml/ProPage.qml",
+   "zh-TW": "已關閉 · 只在顯示卡跟不上時啟用，最高省 30–50% 耗時",
+   "en": "Off · only steps in when the graphics card can't keep up, saves up to 30–50% GPU time",
+   "ja": "オフ · GPU が追いつかないときだけ働き、処理時間を最大 30〜50% 短縮",
+   "ko": "꺼짐 · 그래픽카드가 따라가지 못할 때만 작동, 최대 30–50% 시간 절감",
+   "es": "Desactivado · solo actúa cuando la gráfica no da abasto, ahorra hasta 30–50 %",
+   "fr": "Désactivé · n'agit que si la carte graphique ne suit plus, jusqu'à 30–50 % d'économie",
+   "de": "Aus · greift nur ein, wenn die Grafikkarte nicht mitkommt, spart bis zu 30–50 % Zeit",
+   "pt-BR": "Desligado · só atua quando a placa de vídeo não acompanha, economiza até 30–50%",
+   "ru": "Выкл. · включается, только когда видеокарта не успевает, экономит до 30–50% времени",
+   "tr": "Kapalı · yalnızca ekran kartı yetişemediğinde devreye girer, 30–50% oranına kadar tasarruf",
+   "pl": "Wyłączone · działa tylko, gdy karta nie nadąża, oszczędza do 30–50% czasu GPU"
+  },
+  {
    "zh": "已关闭 · 当前使用原版 NVIDIA CUDA VFG；开启后高/中档将改用 DirectML + HLSL 缓存引擎提速",
    "src": "qml/NodePage.qml",
    "zh-TW": "已關閉 · 目前使用原版 NVIDIA CUDA VFG；開啟後高/中檔將改用 DirectML + HLSL 快取引擎提速",
@@ -32329,19 +32479,19 @@
    "pl": "Włączono tryb DLSS Performance, aby zmniejszyć obciążenie GPU"
   },
   {
-   "zh": "已开启 NR 隔帧复用（自动）以降低显卡负载",
+   "zh": "已开启 NR Boost（自动）以降低显卡负载",
    "src": "src/ui/bridge/FrameGeneration.cpp",
-   "zh-TW": "已開啟 NR 隔幀複用（自動）以降低顯卡負載",
-   "en": "Enabled automatic NR frame reuse to reduce GPU load",
-   "ja": "GPU 負荷を下げるため NR フレーム再利用（自動）をオンにしました",
-   "ko": "GPU 부하를 줄이기 위해 NR 프레임 재사용(자동)을 켰습니다",
-   "es": "Reuso automático de NR activado para reducir carga GPU",
-   "fr": "Réutilisation auto NR activée pour alléger le GPU",
-   "de": "Automatische NR-Wiederverwendung aktiviert für geringere GPU-Last",
-   "pt-BR": "Reuso automático de NR ativado para reduzir carga da GPU",
-   "ru": "Включён авто-повтор кадров NR для снижения нагрузки GPU",
-   "tr": "GPU yükünü azaltmak için otomatik NR kare yeniden kullanımı açıldı",
-   "pl": "Włączono automatyczne ponowne użycie klatek NR, aby zmniejszyć obciążenie GPU"
+   "zh-TW": "已開啟 NR Boost（自動）以降低顯示卡負載",
+   "en": "NR Boost (auto) is on to reduce GPU load",
+   "ja": "GPU 負荷を下げるため NR Boost（自動）をオンにしました",
+   "ko": "GPU 부하를 줄이기 위해 NR Boost(자동)를 켰습니다",
+   "es": "NR Boost (auto) activado para aliviar la GPU",
+   "fr": "NR Boost (auto) activé pour alléger le GPU",
+   "de": "NR Boost (Auto) eingeschaltet, um die GPU zu entlasten",
+   "pt-BR": "NR Boost (auto) ativado para aliviar a GPU",
+   "ru": "NR Boost (авто) включён, чтобы снизить нагрузку на GPU",
+   "tr": "GPU yükünü azaltmak için NR Boost (otomatik) açıldı",
+   "pl": "Włączono NR Boost (auto), aby odciążyć GPU"
   },
   {
    "zh": "已开启 · 强度 ",
@@ -34654,6 +34804,21 @@
    "pl": "Rozpocznij przechwytywanie"
   },
   {
+   "zh": "开始捕获时，%1 会被限制在 %2 FPS。",
+   "src": "qml/GameLimitRows.qml",
+   "zh-TW": "開始擷取時，%1 會被限制在 %2 FPS。",
+   "en": "%1 will be limited to %2 FPS when the capture starts.",
+   "ja": "キャプチャを開始すると、%1 は %2 FPS に制限されます。",
+   "ko": "캡처를 시작하면 %1 이(가) %2 FPS로 제한됩니다.",
+   "es": "%1 se limitará a %2 FPS al iniciar la captura.",
+   "fr": "%1 sera limité à %2 FPS au démarrage de la capture.",
+   "de": "%1 wird beim Start der Aufnahme auf %2 FPS begrenzt.",
+   "pt-BR": "%1 será limitado a %2 FPS quando a captura começar.",
+   "ru": "%1 будет ограничена до %2 FPS при запуске захвата.",
+   "tr": "Yakalama başladığında %1, %2 FPS ile sınırlanacak.",
+   "pl": "%1 zostanie ograniczona do %2 FPS po starcie przechwytywania."
+  },
+  {
    "zh": "开始播放前先攒够的秒数；“跟随缓冲档”按上面的缓冲档位决定。下次打开网络视频生效",
    "src": "qml/SettingsPage.qml",
    "zh-TW": "開始播放前先累積足夠的秒數；「跟隨緩衝檔」依上方的緩衝檔位決定。下次開啟網路影片生效",
@@ -34667,6 +34832,21 @@
    "ru": "Секунды для сбора перед началом воспроизведения; «Следующий уровень буфера» использует уровень, выбранный выше. Вступает в силу в следующий раз, когда открывается сетевое видео",
    "tr": "Oynatma başlamadan önce toplanacak saniye; “Arabellek seviyesini izle” yukarıda seçilen seviyeyi kullanır. Bir sonraki ağ videosu açılışında geçerli olur",
    "pl": "Sekundy do zebrania przed rozpoczęciem odtwarzania; „Według poziomu bufora” używa poziomu wybranego powyżej. Zacznie obowiązywać przy następnym otwarciu wideo sieciowego"
+  },
+  {
+   "zh": "开始改进",
+   "src": "qml/AutoTunePanel.qml",
+   "zh-TW": "開始改進",
+   "en": "Improve",
+   "ja": "改善を開始",
+   "ko": "개선 시작",
+   "es": "Mejorar",
+   "fr": "Améliorer",
+   "de": "Verbessern",
+   "pt-BR": "Melhorar",
+   "ru": "Улучшить",
+   "tr": "İyileştir",
+   "pl": "Popraw"
   },
   {
    "zh": "开始测试",
@@ -35432,6 +35612,21 @@
    "ru": "Глубокие тени / Яркие света",
    "tr": "Derin Gölgeler / Parlak Vurgular",
    "pl": "Głębokie cienie / jasne światła"
+  },
+  {
+   "zh": "强烈",
+   "src": "qml/AutoTunePanel.qml",
+   "zh-TW": "強烈",
+   "en": "Strong",
+   "ja": "強め",
+   "ko": "강하게",
+   "es": "Fuerte",
+   "fr": "Fort",
+   "de": "Stark",
+   "pt-BR": "Forte",
+   "ru": "Сильный",
+   "tr": "Güçlü",
+   "pl": "Mocny"
   },
   {
    "zh": "强锐化",
@@ -37175,7 +37370,7 @@
   },
   {
    "zh": "影院立体",
-   "src": "qml/NrTuningWindow.qml",
+   "src": "qml/NrLayerEditor.qml",
    "zh-TW": "影院立體",
    "en": "Cinematic",
    "ja": "シネマ立体",
@@ -37237,12 +37432,12 @@
    "zh": "待机",
    "src": "src/ui/bridge/Status.cpp",
    "zh-TW": "待機",
-   "en": "Standby",
+   "en": "Waiting",
    "ja": "待機",
    "ko": "대기",
    "es": "En espera",
-   "fr": "Veille",
-   "de": "Bereitschaft",
+   "fr": "En attente",
+   "de": "Wartet",
    "pt-BR": "Em espera",
    "ru": "Ожидание",
    "tr": "Beklemede",
@@ -39095,6 +39290,21 @@
    "pl": "Otwórz raport"
   },
   {
+   "zh": "打开文件",
+   "src": "qml/ProPage.qml",
+   "zh-TW": "開啟檔案",
+   "en": "Open a file",
+   "ja": "ファイルを開く",
+   "ko": "파일 열기",
+   "es": "Abrir un archivo",
+   "fr": "Ouvrir un fichier",
+   "de": "Datei öffnen",
+   "pt-BR": "Abrir um arquivo",
+   "ru": "Открыть файл",
+   "tr": "Dosya aç",
+   "pl": "Otwórz plik"
+  },
+  {
    "zh": "打开文件…",
    "src": "qml/MinimalPage.qml",
    "zh-TW": "開啟檔案…",
@@ -39337,17 +39547,17 @@
   {
    "zh": "打开视频或图片",
    "src": "src/ui/bridge/Playback.cpp",
-   "zh-TW": "開啟影片或圖片",
-   "en": "Open a video or image",
-   "ja": "動画または画像を開く",
-   "ko": "비디오 또는 이미지 열기",
-   "es": "Abre un vídeo o una imagen",
-   "fr": "Ouvrez une vidéo ou une image",
-   "de": "Video oder Bild öffnen",
-   "pt-BR": "Abra um vídeo ou uma imagem",
-   "ru": "Откройте видео или изображение",
-   "tr": "Bir video veya görüntü açın",
-   "pl": "Otwórz wideo lub obraz"
+   "zh-TW": "選擇要增強的遊戲或影片",
+   "en": "Choose a game or a video to enhance",
+   "ja": "画質を高めるゲームや動画を選んでください",
+   "ko": "향상할 게임이나 동영상을 선택하세요",
+   "es": "Elija un juego o un vídeo para mejorar",
+   "fr": "Choisissez un jeu ou une vidéo à améliorer",
+   "de": "Wählen Sie ein Spiel oder Video zum Verbessern",
+   "pt-BR": "Escolha um jogo ou vídeo para melhorar",
+   "ru": "Выберите игру или видео для улучшения",
+   "tr": "İyileştirilecek oyunu veya videoyu seçin",
+   "pl": "Wybierz grę lub film do ulepszenia"
   },
   {
    "zh": "打开超时",
@@ -39740,6 +39950,21 @@
    "pl": "Użyj kontrolera tego komputera jako kontrolera na konsoli"
   },
   {
+   "zh": "把画面作为摄像机提供给 Discord、OBS 等软件",
+   "src": "qml/ProPage.qml",
+   "zh-TW": "把畫面作為攝影機提供給 Discord、OBS 等軟體",
+   "en": "Offers the picture as a camera to Discord, OBS and other apps",
+   "ja": "画面をカメラとして Discord や OBS などに渡します",
+   "ko": "화면을 카메라로 Discord, OBS 등에 제공합니다",
+   "es": "Ofrece la imagen como cámara a Discord, OBS y otras aplicaciones",
+   "fr": "Propose l’image comme caméra à Discord, OBS et d’autres logiciels",
+   "de": "Stellt das Bild Discord, OBS und anderen Programmen als Kamera bereit",
+   "pt-BR": "Oferece a imagem como câmera ao Discord, OBS e outros programas",
+   "ru": "Передаёт изображение как камеру в Discord, OBS и другие программы",
+   "tr": "Görüntüyü Discord, OBS ve diğer uygulamalara kamera olarak sunar",
+   "pl": "Udostępnia obraz jako kamerę w Discordzie, OBS i innych programach"
+  },
+  {
    "zh": "把额外键映射为触摸板",
    "src": "qml/ControllerMethodPage.qml",
    "zh-TW": "把額外鍵映射為觸控板",
@@ -39963,6 +40188,21 @@
    "ru": "Перетащите края или переместите рамку обрезки · %1 × %2",
    "tr": "Kenarları sürükleyin ya da kırpmayı taşıyın · %1 × %2",
    "pl": "Przeciągnij krawędzie lub przesuń kadr · %1 × %2"
+  },
+  {
+   "zh": "持续保留最近的画面，需要时再保存",
+   "src": "qml/ProPage.qml",
+   "zh-TW": "持續保留最近的畫面，需要時再儲存",
+   "en": "Always keeps the last moments; save them when you want",
+   "ja": "直前の映像を常に保持し、必要なときに保存します",
+   "ko": "최근 화면을 계속 보관했다가 원할 때 저장합니다",
+   "es": "Conserva siempre los últimos instantes; guárdelos cuando quiera",
+   "fr": "Garde en permanence les derniers instants, à enregistrer quand vous voulez",
+   "de": "Behält immer die letzten Momente; bei Bedarf speichern",
+   "pt-BR": "Guarda sempre os últimos instantes; salve quando quiser",
+   "ru": "Всегда хранит последние моменты; сохраните, когда нужно",
+   "tr": "Son anları sürekli tutar; istediğinizde kaydedin",
+   "pl": "Zawsze przechowuje ostatnie chwile; zapisz je, kiedy chcesz"
   },
   {
    "zh": "持续降档：这台电脑跑不满这一套，已提前结束",
@@ -40868,17 +41108,17 @@
    "zh": "提交",
    "ctx": "fps",
    "src": "src/ui/bridge/Playback.cpp",
-   "zh-TW": "提交",
-   "en": "Submitted",
-   "ja": "送出",
-   "ko": "제출됨",
-   "es": "Enviados",
-   "fr": "Soumis",
-   "de": "Übermittelt",
-   "pt-BR": "Enviados",
-   "ru": "Отправлено",
-   "tr": "Gönderilen",
-   "pl": "Przesłano"
+   "zh-TW": "輸出",
+   "en": "To screen",
+   "ja": "出力",
+   "ko": "출력",
+   "es": "A pantalla",
+   "fr": "Vers l’écran",
+   "de": "Zum Bildschirm",
+   "pt-BR": "Para a tela",
+   "ru": "Вывод",
+   "tr": "Çıkış",
+   "pl": "Wyjście"
   },
   {
    "zh": "提交 %1",
@@ -41029,6 +41269,21 @@
    "ru": "Компенсация светлой комнаты",
    "tr": "Aydınlık oda telafisi",
    "pl": "Kompensacja jasnego pomieszczenia"
+  },
+  {
+   "zh": "提亮阴影，亮部不变",
+   "src": "qml/AutoTunePanel.qml",
+   "zh-TW": "提亮陰影，亮部不變",
+   "en": "Lifts the shadows, leaves the bright parts alone",
+   "ja": "影だけを明るくし、明るい部分は変えない",
+   "ko": "그림자만 밝히고 밝은 부분은 유지",
+   "es": "Aclara las sombras sin tocar las zonas claras",
+   "fr": "Éclaircit les ombres sans toucher aux parties claires",
+   "de": "Hellt Schatten auf, helle Bereiche bleiben",
+   "pt-BR": "Clareia as sombras sem mexer nas partes claras",
+   "ru": "Осветляет тени, не трогая светлые участки",
+   "tr": "Gölgeleri açar, parlak kısımlara dokunmaz",
+   "pl": "Rozjaśnia cienie, jasne partie bez zmian"
   },
   {
    "zh": "提前结束",
@@ -42274,6 +42529,21 @@
    "ru": "Сила эффекта",
    "tr": "Etki gücü",
    "pl": "Siła efektu"
+  },
+  {
+   "zh": "效果有多明显：越往右越夸张",
+   "src": "qml/SimplePanel.qml",
+   "zh-TW": "效果有多明顯：越往右越誇張",
+   "en": "How visible the effect is: stronger to the right",
+   "ja": "効果の強さ。右へ行くほど強くなります",
+   "ko": "효과가 보이는 정도: 오른쪽일수록 강해집니다",
+   "es": "Cuánto se nota el efecto: más fuerte hacia la derecha",
+   "fr": "À quel point l’effet se voit : plus à droite, plus marqué",
+   "de": "Wie deutlich der Effekt ist: nach rechts stärker",
+   "pt-BR": "O quanto o efeito aparece: mais forte à direita",
+   "ru": "Насколько заметен эффект: правее — сильнее",
+   "tr": "Etkinin ne kadar belirgin olduğu: sağa doğru güçlenir",
+   "pl": "Jak widoczny jest efekt: w prawo mocniejszy"
   },
   {
    "zh": "效果链",
@@ -45381,6 +45651,21 @@
    "pl": "Jasne pomieszczenie"
   },
   {
+   "zh": "明显",
+   "src": "qml/AutoTunePanel.qml",
+   "zh-TW": "明顯",
+   "en": "Marked",
+   "ja": "はっきり",
+   "ko": "뚜렷하게",
+   "es": "Marcado",
+   "fr": "Marqué",
+   "de": "Deutlich",
+   "pt-BR": "Marcado",
+   "ru": "Заметный",
+   "tr": "Belirgin",
+   "pl": "Wyraźny"
+  },
+  {
    "zh": "明暗之间按画面亮度逐渐混合两个预设；关闭后直接切换。",
    "src": "qml/DayNightPanel.qml",
    "zh-TW": "明暗之間按畫面亮度逐漸混合兩個預設；關閉後直接切換。",
@@ -45469,6 +45754,21 @@
    "ru": "Видеокарта",
    "tr": "Ekran kartı",
    "pl": "Karta graficzna"
+  },
+  {
+   "zh": "显卡 %1%",
+   "src": "qml/AutoTunePanel.qml",
+   "zh-TW": "顯示卡 %1%",
+   "en": "GPU %1%",
+   "ja": "GPU %1%",
+   "ko": "GPU %1%",
+   "es": "GPU %1 %",
+   "fr": "GPU %1 %",
+   "de": "GPU %1 %",
+   "pt-BR": "GPU %1%",
+   "ru": "GPU %1 %",
+   "tr": "GPU %1%",
+   "pl": "GPU %1%"
   },
   {
    "zh": "显卡、驱动或运行库不支持所选功能",
@@ -45561,6 +45861,21 @@
    "pl": "karta graficzna obciążona: zmniejsz jakość lub płynność"
   },
   {
+   "zh": "显卡已经满载：限制游戏帧率后会更稳定。",
+   "src": "qml/AutoTunePanel.qml",
+   "zh-TW": "顯示卡已經滿載：限制遊戲幀率後會更穩定。",
+   "en": "The graphics card is full: limiting the game's frame rate makes it steadier.",
+   "ja": "グラフィックカードが上限です。ゲームのフレームレートを制限すると安定します。",
+   "ko": "그래픽 카드가 꽉 찼습니다. 게임의 프레임 속도를 제한하면 더 안정됩니다.",
+   "es": "La tarjeta gráfica está al límite: limita los fps del juego y será más estable.",
+   "fr": "La carte graphique est pleine : limite les fps du jeu, ce sera plus stable.",
+   "de": "Die Grafikkarte ist ausgelastet: Mit begrenzter Bildrate im Spiel läuft es stabiler.",
+   "pt-BR": "A placa de vídeo está no limite: limite os fps do jogo para ficar mais estável.",
+   "ru": "Видеокарта загружена полностью: ограничьте частоту кадров игры, и станет стабильнее.",
+   "tr": "Ekran kartı dolu: oyunun kare hızını sınırlarsanız daha kararlı olur.",
+   "pl": "Karta graficzna jest w pełni obciążona: ogranicz liczbę klatek w grze, a będzie stabilniej."
+  },
+  {
    "zh": "显卡持续满载",
    "src": "src/ui/bridge/Preferences.cpp",
    "zh-TW": "顯示卡持續滿載",
@@ -45634,6 +45949,21 @@
    "ru": "Видеокарта не успевает за текущими настройками генерации кадров: часть кадров идёт с пониженной настройкой или пропускается. Уменьшите множитель или качество либо отключите часть улучшений.",
    "tr": "Ekran kartı mevcut kare üretimi ayarlarına yetişemiyor, bu yüzden bazı kareler daha düşük ayar kullanıyor ya da atlanıyor. Çarpanı veya kaliteyi düşürün ya da bazı iyileştirmeleri kapatın.",
    "pl": "GPU nie nadąża za bieżącymi ustawieniami generowania klatek, więc niektóre klatki używają niższego ustawienia lub są pomijane. Zmniejsz mnożnik lub jakość albo wyłącz część ulepszeń."
+  },
+  {
+   "zh": "显卡跟不上：每两张游戏画面只处理一张，保持流畅",
+   "src": "qml/SimplePanel.qml",
+   "zh-TW": "顯示卡跟不上：每兩張遊戲畫面只處理一張，保持流暢",
+   "en": "The GPU cannot keep up: one game picture out of two is processed to stay smooth",
+   "ja": "GPU が追いつかないため、滑らかさを保つようゲーム画像を 2 枚に 1 枚処理しています",
+   "ko": "GPU가 따라가지 못해 부드럽게 유지하려고 게임 화면 두 장 중 한 장만 처리합니다",
+   "es": "La GPU no da abasto: se procesa una imagen del juego de cada dos para mantener la fluidez",
+   "fr": "La carte graphique ne suit pas : une image du jeu sur deux est traitée pour rester fluide",
+   "de": "Die GPU kommt nicht mit: Jedes zweite Spielbild wird verarbeitet, damit es flüssig bleibt",
+   "pt-BR": "A GPU não acompanha: uma imagem do jogo a cada duas é processada para manter a fluidez",
+   "ru": "Видеокарта не успевает: обрабатывается каждый второй кадр игры, чтобы сохранить плавность",
+   "tr": "Ekran kartı yetişemiyor: akıcı kalmak için her iki oyun karesinden biri işleniyor",
+   "pl": "Karta nie nadąża: przetwarzana jest co druga klatka gry, aby zachować płynność"
   },
   {
    "zh": "显卡重置前后两段的编码参数不一致，无法无损拼接",
@@ -46491,6 +46821,21 @@
    "pl": "Rozjaśnij ciemne sceny"
   },
   {
+   "zh": "暗处更清楚",
+   "src": "qml/AutoTunePanel.qml",
+   "zh-TW": "暗處更清楚",
+   "en": "Clearer dark areas",
+   "ja": "暗い部分を見やすく",
+   "ko": "어두운 곳이 더 잘 보임",
+   "es": "Zonas oscuras más claras",
+   "fr": "Zones sombres plus lisibles",
+   "de": "Besser sichtbare dunkle Bereiche",
+   "pt-BR": "Zonas escuras mais legíveis",
+   "ru": "Лучше видно тёмные места",
+   "tr": "Daha belirgin karanlık alanlar",
+   "pl": "Czytelniejsze ciemne miejsca"
+  },
+  {
    "zh": "暗室观影",
    "src": "qml/ProDisplayPanel.qml",
    "zh-TW": "暗室觀影",
@@ -46549,6 +46894,21 @@
    "ru": "Подавление тёмного ореола",
    "tr": "Koyu Hare Bastırma",
    "pl": "Tłumienie ciemnej halo"
+  },
+  {
+   "zh": "暗部 %1%",
+   "src": "qml/AutoTunePanel.qml",
+   "zh-TW": "暗部 %1%",
+   "en": "Dark areas %1%",
+   "ja": "暗部 %1%",
+   "ko": "어두운 영역 %1%",
+   "es": "Zonas oscuras %1 %",
+   "fr": "Zones sombres %1 %",
+   "de": "Dunkle Bereiche %1 %",
+   "pt-BR": "Zonas escuras %1%",
+   "ru": "Тёмные места %1 %",
+   "tr": "Karanlık alanlar %1%",
+   "pl": "Ciemne miejsca %1%"
   },
   {
    "zh": "暗部 × 亮部",
@@ -46911,6 +47271,21 @@
    "pl": "Szybsze generowanie klatek"
   },
   {
+   "zh": "更接近游戏原来的颜色",
+   "src": "qml/AutoTunePanel.qml",
+   "zh-TW": "更接近遊戲原來的顏色",
+   "en": "Closer to the game’s own colours",
+   "ja": "ゲーム本来の色に近づける",
+   "ko": "게임 원래 색에 더 가깝게",
+   "es": "Más cerca de los colores del juego",
+   "fr": "Plus proches des couleurs du jeu",
+   "de": "Näher an den Farben des Spiels",
+   "pt-BR": "Mais perto das cores do jogo",
+   "ru": "Ближе к цветам игры",
+   "tr": "Oyunun kendi renklerine daha yakın",
+   "pl": "Bliżej kolorów gry"
+  },
+  {
    "zh": "更改…",
    "src": "qml/SettingsPage.qml",
    "zh-TW": "更改…",
@@ -47029,21 +47404,6 @@
    "ru": "Красивее лица",
    "tr": "Daha güzel yüzler",
    "pl": "Ładniejsze twarze"
-  },
-  {
-   "zh": "更省显卡（NR 尺寸 %1%）",
-   "src": "qml/AutoTunePanel.qml",
-   "zh-TW": "更省顯示卡（NR 尺寸 %1%）",
-   "en": "Lighter on the GPU (NR size %1%)",
-   "ja": "GPU 負荷を軽く（NR サイズ %1%）",
-   "ko": "GPU 부담 감소 (NR 크기 %1%)",
-   "es": "Más ligero para la GPU (tamaño NR %1%)",
-   "fr": "Plus léger pour le GPU (taille NR %1%)",
-   "de": "Schont die GPU (NR-Größe %1%)",
-   "pt-BR": "Mais leve para a GPU (tamanho NR %1%)",
-   "ru": "Легче для видеокарты (размер NR %1%)",
-   "tr": "GPU için daha hafif (NR boyutu %1%)",
-   "pl": "Lżejsze dla GPU (rozmiar NR %1%)"
   },
   {
    "zh": "最佳画质 (best)",
@@ -48113,17 +48473,17 @@
   {
    "zh": "未测",
    "src": "qml/AudioSettingsDialog.qml",
-   "zh-TW": "未測",
-   "en": "N/A",
-   "ja": "未計測",
-   "ko": "해당 없음",
-   "es": "N/D",
-   "fr": "N/D",
-   "de": "k. A.",
-   "pt-BR": "N/D",
-   "ru": "Н/Д",
-   "tr": "Yok",
-   "pl": "Brak"
+   "zh-TW": "–",
+   "en": "–",
+   "ja": "–",
+   "ko": "–",
+   "es": "–",
+   "fr": "–",
+   "de": "–",
+   "pt-BR": "–",
+   "ru": "–",
+   "tr": "–",
+   "pl": "–"
   },
   {
    "zh": "未测量",
@@ -49024,6 +49384,21 @@
    "ru": "Чётче материалы, стены и растения",
    "tr": "Daha net malzemeler, duvarlar ve bitkiler",
    "pl": "Wyraźniejsze materiały, ściany i rośliny"
+  },
+  {
+   "zh": "材质和边缘更锐利",
+   "src": "qml/AutoTunePanel.qml",
+   "zh-TW": "材質和邊緣更銳利",
+   "en": "Sharper textures and edges",
+   "ja": "質感と輪郭がよりシャープに",
+   "ko": "질감과 윤곽이 더 또렷함",
+   "es": "Texturas y bordes más definidos",
+   "fr": "Textures et contours plus précis",
+   "de": "Schärfere Texturen und Kanten",
+   "pt-BR": "Texturas e contornos mais definidos",
+   "ru": "Резче текстуры и контуры",
+   "tr": "Daha keskin dokular ve kenarlar",
+   "pl": "Ostrzejsze tekstury i krawędzie"
   },
   {
    "zh": "杜比视界",
@@ -53331,6 +53706,21 @@
    "pl": "ponowne użycie 1 klatki na %1"
   },
   {
+   "zh": "每个方案都处理了你选的所有方面，从轻到强。你的预设没有改动。",
+   "src": "qml/AutoTunePanel.qml",
+   "zh-TW": "每個方案都處理了你選的所有方面，從輕到強。你的預設沒有改動。",
+   "en": "Each proposal covers everything you ticked, from light to strong. Your preset has not changed.",
+   "ja": "どの案も選んだ点すべてを扱い、弱いものから強いものへ並びます。プリセットは変更されていません。",
+   "ko": "각 제안은 선택한 항목을 모두 다루며 약한 것부터 강한 순입니다. 프리셋은 바뀌지 않았습니다.",
+   "es": "Cada propuesta trata todo lo marcado, de suave a fuerte. Tu preajuste no ha cambiado.",
+   "fr": "Chaque proposition traite tous les points cochés, du plus léger au plus fort. Votre preset n’a pas changé.",
+   "de": "Jeder Vorschlag behandelt alle gewählten Punkte, von leicht bis stark. Ihr Preset ist unverändert.",
+   "pt-BR": "Cada proposta trata tudo o que marcou, da mais leve à mais forte. A sua predefinição não mudou.",
+   "ru": "Каждый вариант учитывает все выбранные пункты, от лёгкого к сильному. Ваш пресет не изменён.",
+   "tr": "Her öneri işaretli tüm noktaları ele alır, hafiften güçlüye. Ön ayarınız değişmedi.",
+   "pl": "Każda propozycja obejmuje wszystkie zaznaczone punkty, od lekkiej do mocnej. Twój preset się nie zmienił."
+  },
+  {
    "zh": "每分钟 %1 次卡顿",
    "src": "qml/StutterWords.qml",
    "zh-TW": "每分鐘 %1 次卡頓",
@@ -54576,6 +54966,21 @@
    "pl": "Wyrazistość (clarity)"
   },
   {
+   "zh": "清晰度 %1%",
+   "src": "qml/AutoTunePanel.qml",
+   "zh-TW": "清晰度 %1%",
+   "en": "Sharpness %1%",
+   "ja": "シャープさ %1%",
+   "ko": "선명도 %1%",
+   "es": "Nitidez %1 %",
+   "fr": "Netteté %1 %",
+   "de": "Schärfe %1 %",
+   "pt-BR": "Nitidez %1%",
+   "ru": "Резкость %1 %",
+   "tr": "Keskinlik %1%",
+   "pl": "Ostrość %1%"
+  },
+  {
    "zh": "清爽易读，适合入门",
    "src": "qml/ThemePicker.qml",
    "zh-TW": "清爽易讀，適合入門",
@@ -55159,6 +55564,21 @@
    "ru": "Игровой режим нуждается в окне на том же виртуальном рабочем столе, что и DLSS 5 Studio: переместите окно на текущий рабочий стол или выключите игровой режим и захватите его напрямую.",
    "tr": "Game mode needs the window on the same virtual desktop as DLSS 5 Studio: move the window to the current desktop, or turn game mode off and capture it directly",
    "pl": "Game mode needs the window on the same virtual desktop as DLSS 5 Studio: move the window to the current desktop, or turn game mode off and capture it directly"
+  },
+  {
+   "zh": "游戏模式：画面保持游戏窗口的大小，鼠标点击位置准确",
+   "src": "qml/ProDisplayPanel.qml",
+   "zh-TW": "遊戲模式：畫面保持遊戲視窗的大小，滑鼠點擊位置準確",
+   "en": "Game mode: the picture keeps the size of the game window, and mouse clicks land where you see them",
+   "ja": "ゲームモード：画面はゲームウィンドウの大きさのまま、クリック位置も正確です",
+   "ko": "게임 모드: 화면이 게임 창 크기를 유지하며 마우스 클릭 위치가 정확합니다",
+   "es": "Modo juego: la imagen mantiene el tamaño de la ventana del juego y los clics son exactos",
+   "fr": "Mode jeu : l'image garde la taille de la fenêtre du jeu et les clics tombent juste",
+   "de": "Spielmodus: Das Bild behält die Größe des Spielfensters, Mausklicks treffen genau",
+   "pt-BR": "Modo jogo: a imagem mantém o tamanho da janela do jogo e os cliques são exatos",
+   "ru": "Игровой режим: картинка сохраняет размер окна игры, щелчки попадают точно",
+   "tr": "Oyun modu: görüntü oyun penceresinin boyutunda kalır, tıklamalar tam yerine gider",
+   "pl": "Tryb gry: obraz zachowuje rozmiar okna gry, a kliknięcia są dokładne"
   },
   {
    "zh": "游戏模式：调整画面",
@@ -56376,19 +56796,19 @@
    "pl": "Odczytuje napisy z obrazu za pomocą rozpoznawania tekstu systemu Windows (OCR): karta przechwytująca, PS5 Remote Play, transmisja z Xbox/PC lub wideo."
   },
   {
-   "zh": "用于没有自带 30 或 60 FPS 选项的游戏。只作用于所选窗口的游戏，关闭本软件后恢复。",
+   "zh": "用于没有自带 30 或 60 FPS 选项的游戏。只作用于所选窗口的游戏：开始捕获时应用，停止捕获或关闭本软件时取消。",
    "src": "qml/GameLimitRows.qml",
-   "zh-TW": "用於沒有內建 30 或 60 FPS 選項的遊戲。只作用於所選視窗的遊戲，關閉本軟體後恢復。",
-   "en": "For games without a 30 or 60 FPS option of their own. Only the chosen window's game is limited, and it runs free again when this program closes.",
-   "ja": "30 や 60 FPS の設定がないゲーム向けです。選んだウィンドウのゲームだけに効き、このソフトを閉じると元に戻ります。",
-   "ko": "30 또는 60 FPS 옵션이 없는 게임용입니다. 선택한 창의 게임에만 적용되며 이 프로그램을 닫으면 해제됩니다.",
-   "es": "Para juegos sin opción propia de 30 o 60 FPS. Solo afecta al juego de la ventana elegida y se quita al cerrar el programa.",
-   "fr": "Pour les jeux sans option 30 ou 60 FPS. Seul le jeu de la fenêtre choisie est limité, et il redevient libre quand tu fermes le logiciel.",
-   "de": "Für Spiele ohne eigene 30- oder 60-FPS-Option. Begrenzt nur das Spiel im gewählten Fenster, bis dieses Programm geschlossen wird.",
-   "pt-BR": "Para jogos sem opção própria de 30 ou 60 FPS. Só limita o jogo da janela escolhida e volta ao normal ao fechar o programa.",
-   "ru": "Для игр без своей настройки 30 или 60 FPS. Действует только на игру выбранного окна и снимается при закрытии программы.",
-   "tr": "Kendi 30 veya 60 FPS seçeneği olmayan oyunlar için. Yalnızca seçilen penceredeki oyunu sınırlar, program kapanınca kalkar.",
-   "pl": "Dla gier bez własnej opcji 30 lub 60 FPS. Ogranicza tylko grę z wybranego okna i znika po zamknięciu programu."
+   "zh-TW": "用於沒有自帶 30 或 60 FPS 選項的遊戲。只作用於所選視窗的遊戲：開始擷取時套用，停止擷取或關閉本軟體時取消。",
+   "en": "For games without a 30 or 60 FPS option of their own. Only the chosen window’s game is limited: from the start of the capture until it stops or this program closes.",
+   "ja": "30 FPSや60 FPSの設定がないゲーム向けです。選んだウィンドウのゲームだけを制限します。キャプチャ開始時に適用され、停止するか本ソフトを閉じると解除されます。",
+   "ko": "자체 30 또는 60 FPS 옵션이 없는 게임용입니다. 선택한 창의 게임만 제한합니다. 캡처를 시작하면 적용되고, 멈추거나 프로그램을 닫으면 해제됩니다.",
+   "es": "Para juegos sin opción propia de 30 o 60 FPS. Solo se limita el juego de la ventana elegida: desde el inicio de la captura hasta que se detiene o se cierra el programa.",
+   "fr": "Pour les jeux sans option 30 ou 60 FPS. Seul le jeu de la fenêtre choisie est limité : dès le début de la capture, jusqu’à son arrêt ou la fermeture du logiciel.",
+   "de": "Für Spiele ohne eigene 30- oder 60-FPS-Option. Nur das Spiel im gewählten Fenster wird begrenzt: vom Start der Aufnahme bis zu ihrem Ende oder bis dieses Programm schließt.",
+   "pt-BR": "Para jogos sem opção própria de 30 ou 60 FPS. Só o jogo da janela escolhida é limitado: do início da captura até ela parar ou o programa fechar.",
+   "ru": "Для игр без собственного режима 30 или 60 FPS. Ограничивается только игра в выбранном окне: с начала захвата и до его остановки или закрытия программы.",
+   "tr": "Kendi 30 veya 60 FPS seçeneği olmayan oyunlar için. Yalnızca seçilen penceredeki oyun sınırlanır: yakalama başladığında uygulanır, durduğunda veya program kapandığında kalkar.",
+   "pl": "Dla gier bez własnej opcji 30 lub 60 FPS. Ograniczana jest tylko gra z wybranego okna: od startu przechwytywania do jego zatrzymania lub zamknięcia programu."
   },
   {
    "zh": "用你现在的 NR 层设置一起测",
@@ -56751,6 +57171,21 @@
    "pl": "Szlif wizualny dla filmów / anime"
   },
   {
+   "zh": "电影感",
+   "src": "qml/AutoTunePanel.qml",
+   "zh-TW": "電影感",
+   "en": "Cinema",
+   "ja": "シネマ",
+   "ko": "시네마",
+   "es": "Cine",
+   "fr": "Cinéma",
+   "de": "Kino",
+   "pt-BR": "Cinema",
+   "ru": "Кино",
+   "tr": "Sinema",
+   "pl": "Kino"
+  },
+  {
    "zh": "画圆形",
    "src": "qml/MaskEditor.qml",
    "zh-TW": "畫圓形",
@@ -57051,6 +57486,21 @@
    "pl": "Obraz się zatrzymał; test anulowano, a Twoje ustawienia przywrócono"
   },
   {
+   "zh": "画面偶尔会卡顿：原因在游戏或屏幕，不在这些设置。",
+   "src": "qml/AutoTunePanel.qml",
+   "zh-TW": "畫面偶爾會卡頓：原因在遊戲或螢幕，不在這些設定。",
+   "en": "The picture stutters now and then: the cause is the game or the screen, not these settings.",
+   "ja": "ときどき映像がカクつきます。原因はゲームか画面で、この設定ではありません。",
+   "ko": "화면이 가끔 끊깁니다. 원인은 이 설정이 아니라 게임이나 화면입니다.",
+   "es": "La imagen da algún tirón: la causa es el juego o la pantalla, no estos ajustes.",
+   "fr": "L'image a quelques à-coups : ils viennent du jeu ou de l'écran, pas de ces réglages.",
+   "de": "Das Bild ruckelt ab und zu: Das liegt am Spiel oder am Bildschirm, nicht an diesen Einstellungen.",
+   "pt-BR": "A imagem engasga de vez em quando: a causa é o jogo ou a tela, não estes ajustes.",
+   "ru": "Изображение иногда подтормаживает: причина в игре или экране, а не в этих настройках.",
+   "tr": "Görüntü ara sıra takılıyor: nedeni bu ayarlar değil, oyun ya da ekran.",
+   "pl": "Obraz czasem się zacina: przyczyną jest gra lub ekran, a nie te ustawienia."
+  },
+  {
    "zh": "画面变亮或变暗后，用多久跟上。",
    "src": "qml/DayNightPanel.qml",
    "zh-TW": "畫面變亮或變暗後，用多久跟上。",
@@ -57141,6 +57591,21 @@
    "pl": "Obraz jest odtwarzany w oknie głównym"
   },
   {
+   "zh": "画面在动，所以强度按固定值设定，没有逐一测量。",
+   "src": "qml/AutoTunePanel.qml",
+   "zh-TW": "畫面在動，所以強度按固定值設定，沒有逐一測量。",
+   "en": "The picture was moving, so the strengths are fixed steps instead of measured ones.",
+   "ja": "画面が動いていたため、強さは測定せず固定の段階で設定しました。",
+   "ko": "화면이 움직여서 강도는 측정하지 않고 고정 단계로 설정했습니다.",
+   "es": "La imagen se movía: las intensidades son pasos fijos en vez de medidas.",
+   "fr": "L’image bougeait : les dosages suivent des paliers fixes au lieu d’être mesurés.",
+   "de": "Das Bild war in Bewegung: Die Stärken sind feste Stufen statt gemessener Werte.",
+   "pt-BR": "A imagem estava em movimento: as intensidades são passos fixos em vez de medidas.",
+   "ru": "Картинка двигалась, поэтому сила задана фиксированными шагами, а не измерена.",
+   "tr": "Görüntü hareketliydi: şiddetler ölçülmedi, sabit adımlar kullanıldı.",
+   "pl": "Obraz się poruszał, więc siły ustawiono stałymi krokami zamiast pomiaru."
+  },
+  {
    "zh": "画面基调预设",
    "src": "qml/NrTuningWindow.qml",
    "zh-TW": "畫面基調預設",
@@ -57214,6 +57679,21 @@
    "ru": "Изменился размер кадра или HDR режим; запись продолжается в новом файле",
    "tr": "Kare boyutu ya da HDR modu değişti; kayıt yeni bir dosyada devam ediyor",
    "pl": "Zmienił się rozmiar klatki lub tryb HDR; nagrywanie jest kontynuowane w nowym pliku"
+  },
+  {
+   "zh": "画面已放大到全屏：键盘和手柄照常使用。指针可见时，鼠标点击会被拦截以免点错位置；需要用鼠标点击时，请在捕获窗口里选择「贴合原窗口」",
+   "src": "src/ui/bridge/Capture.cpp",
+   "zh-TW": "畫面已放大到全螢幕：鍵盤和手把照常使用。指標可見時，滑鼠點擊會被攔截以免點錯位置；需要用滑鼠點擊時，請在擷取視窗裡選擇「貼合原視窗」",
+   "en": "The picture is enlarged to the screen. Keyboard and gamepad work as usual. While the pointer is visible, mouse clicks are held back so they don't land in the wrong place. To click with the mouse, choose “Align to source window” in the capture window.",
+   "ja": "画面いっぱいに拡大しました。キーボードとゲームパッドは普段どおり使えます。ポインターが見えている間は、ずれた場所を押さないようクリックを止めます。マウスで操作するときは、キャプチャ画面で「元のウィンドウに合わせる」を選んでください。",
+   "ko": "화면 크기에 맞게 확대했습니다. 키보드와 게임패드는 그대로 쓸 수 있습니다. 포인터가 보일 때는 잘못된 곳이 눌리지 않도록 마우스 클릭을 막습니다. 마우스로 클릭하려면 캡처 창에서 원본 창 정렬을 선택하세요.",
+   "es": "La imagen se amplía a la pantalla. Teclado y mando funcionan como siempre. Mientras se ve el puntero, los clics se bloquean para que no caigan en el sitio equivocado. Para usar el ratón, elige alinear con la ventana de origen en la ventana de captura.",
+   "fr": "L'image est agrandie à l'écran. Clavier et manette fonctionnent comme d'habitude. Tant que le pointeur est visible, les clics sont bloqués pour ne pas tomber au mauvais endroit. Pour cliquer à la souris, choisissez « Aligner sur la fenêtre source » dans la fenêtre de capture.",
+   "de": "Das Bild ist auf den Bildschirm vergrößert. Tastatur und Gamepad funktionieren wie gewohnt. Solange der Zeiger sichtbar ist, werden Mausklicks gesperrt, damit sie nicht an der falschen Stelle landen. Zum Klicken im Aufnahmefenster die Ausrichtung am Quellfenster wählen.",
+   "pt-BR": "A imagem foi ampliada para a tela. Teclado e controle funcionam normalmente. Enquanto o ponteiro está visível, os cliques são bloqueados para não cair no lugar errado. Para clicar com o mouse, escolha alinhar à janela de origem na janela de captura.",
+   "ru": "Картинка увеличена до размера экрана. Клавиатура и геймпад работают как обычно. Пока виден указатель, щелчки мыши блокируются, чтобы не попасть не туда. Чтобы щёлкать мышью, выберите в окне захвата выравнивание по исходному окну.",
+   "tr": "Görüntü ekrana göre büyütüldü. Klavye ve oyun kumandası her zamanki gibi çalışır. İmleç görünürken yanlış yere gitmemesi için fare tıklamaları engellenir. Fareyle tıklamak için yakalama penceresinde kaynak pencereye hizalamayı seçin.",
+   "pl": "Obraz jest powiększony do ekranu. Klawiatura i pad działają jak zwykle. Gdy widać wskaźnik, kliknięcia są blokowane, aby nie trafiły w złe miejsce. Aby klikać myszą, wybierz w oknie przechwytywania wyrównanie do okna źródłowego."
   },
   {
    "zh": "画面已经流畅，无需修改。",
@@ -57334,6 +57814,21 @@
    "ru": "Текст на экране (карта захвата / субтитры PS5)",
    "tr": "Ekrandaki metin (yakalama kartı / PS5 altyazıları)",
    "pl": "Tekst na ekranie (karta przechwytująca / napisy PS5)"
+  },
+  {
+   "zh": "画面更柔和",
+   "src": "qml/AutoTunePanel.qml",
+   "zh-TW": "畫面更柔和",
+   "en": "Softer picture",
+   "ja": "やわらかい画面",
+   "ko": "더 부드러운 화면",
+   "es": "Imagen más suave",
+   "fr": "Image plus douce",
+   "de": "Weicheres Bild",
+   "pt-BR": "Imagem mais suave",
+   "ru": "Мягче картинка",
+   "tr": "Daha yumuşak görüntü",
+   "pl": "Łagodniejszy obraz"
   },
   {
    "zh": "画面未收齐即可开始传输。持续丢帧时按原格式切回普通采集。重新连接后生效。",
@@ -57561,19 +58056,19 @@
    "pl": "Obróć wideo o 90° w prawo"
   },
   {
-   "zh": "画面风格（实验）",
+   "zh": "画面风格",
    "src": "qml/NrLayerEditor.qml",
-   "zh-TW": "畫面風格（實驗）",
-   "en": "Picture Style (Experimental)",
-   "ja": "画質スタイル（実験的）",
-   "ko": "화면 스타일 (실험적)",
-   "es": "Estilo de imagen (experimental)",
-   "fr": "Style d'image (expérimental)",
-   "de": "Bildstil (Experimentell)",
-   "pt-BR": "Estilo de imagem (experimental)",
-   "ru": "Стиль картинки (эксп.)",
-   "tr": "Görüntü Stili (Deneysel)",
-   "pl": "Styl obrazu (eksperymentalne)"
+   "zh-TW": "畫面風格",
+   "en": "Picture style",
+   "ja": "画面スタイル",
+   "ko": "화면 스타일",
+   "es": "Estilo de imagen",
+   "fr": "Style d’image",
+   "de": "Bildstil",
+   "pt-BR": "Estilo de imagem",
+   "ru": "Стиль изображения",
+   "tr": "Görüntü stili",
+   "pl": "Styl obrazu"
   },
   {
    "zh": "界面卡住超过 3 秒，已退出游戏模式",
@@ -61296,36 +61791,6 @@
    "pl": "Podkreślenie szczegółów"
   },
   {
-   "zh": "细节和颜色都更好",
-   "src": "qml/AutoTunePanel.qml",
-   "zh-TW": "細節和顏色都更好",
-   "en": "Better detail and colour",
-   "ja": "細部も色も改善",
-   "ko": "디테일과 색상 모두 개선",
-   "es": "Mejor detalle y color",
-   "fr": "Détails et couleurs améliorés",
-   "de": "Bessere Details und Farben",
-   "pt-BR": "Melhor detalhe e cor",
-   "ru": "Лучше детали и цвета",
-   "tr": "Daha iyi ayrıntı ve renk",
-   "pl": "Lepsze szczegóły i kolory"
-  },
-  {
-   "zh": "细节更多",
-   "src": "qml/AutoTunePanel.qml",
-   "zh-TW": "細節更多",
-   "en": "More detail",
-   "ja": "細部を増やす",
-   "ko": "디테일 강화",
-   "es": "Más detalle",
-   "fr": "Plus de détails",
-   "de": "Mehr Details",
-   "pt-BR": "Mais detalhe",
-   "ru": "Больше деталей",
-   "tr": "Daha fazla ayrıntı",
-   "pl": "Więcej szczegółów"
-  },
-  {
    "zh": "细节更多，光线更真实",
    "src": "qml/AutoTunePanel.qml",
    "zh-TW": "細節更多，光線更真實",
@@ -61339,6 +61804,21 @@
    "ru": "Больше деталей и реалистичнее свет",
    "tr": "Daha fazla ayrıntı ve daha gerçekçi ışık",
    "pl": "Więcej szczegółów i bardziej realistyczne światło"
+  },
+  {
+   "zh": "细节更清晰",
+   "src": "qml/AutoTunePanel.qml",
+   "zh-TW": "細節更清晰",
+   "en": "Sharper details",
+   "ja": "ディテールをくっきり",
+   "ko": "더 선명한 디테일",
+   "es": "Detalles más nítidos",
+   "fr": "Détails plus nets",
+   "de": "Schärfere Details",
+   "pt-BR": "Detalhes mais nítidos",
+   "ru": "Чётче детали",
+   "tr": "Daha net ayrıntılar",
+   "pl": "Ostrzejsze szczegóły"
   },
   {
    "zh": "终帧清晰还原",
@@ -61804,6 +62284,21 @@
    "ru": "Изменить конфиг",
    "tr": "Yapılandırmayı düzenle",
    "pl": "Edytuj konfigurację"
+  },
+  {
+   "zh": "缩小 NR 尺寸，降低显卡占用",
+   "src": "qml/AutoTunePanel.qml",
+   "zh-TW": "縮小 NR 尺寸，降低顯示卡占用",
+   "en": "Smaller NR size, less work for the graphics card",
+   "ja": "NR サイズを小さくして GPU 負荷を下げる",
+   "ko": "NR 크기를 줄여 그래픽 카드 부담 감소",
+   "es": "NR más pequeño, menos carga para la tarjeta gráfica",
+   "fr": "NR plus petite, carte graphique moins chargée",
+   "de": "Kleinere NR-Größe, weniger Last für die Grafikkarte",
+   "pt-BR": "NR menor, menos carga na placa gráfica",
+   "ru": "Меньше размер NR, меньше нагрузка на видеокарту",
+   "tr": "Daha küçük NR boyutu, ekran kartına daha az yük",
+   "pl": "Mniejszy rozmiar NR, mniejsze obciążenie karty"
   },
   {
    "zh": "缺少 DirectML / ONNX Runtime 组件（可先下载 RIFE 组件或放入 runtime/amd-vfg）",
@@ -62856,6 +63351,21 @@
    "pl": "Auto · środek ekranu"
   },
   {
+   "zh": "自动 · 约 %1 fps",
+   "src": "qml/SimplePanel.qml",
+   "zh-TW": "自動 · 約 %1 fps",
+   "en": "Automatic · about %1 fps",
+   "ja": "自動 · 約 %1 fps",
+   "ko": "자동 · 약 %1 fps",
+   "es": "Automático · unos %1 fps",
+   "fr": "Automatique · environ %1 fps",
+   "de": "Automatisch · ca. %1 fps",
+   "pt-BR": "Automático · cerca de %1 fps",
+   "ru": "Авто · около %1 fps",
+   "tr": "Otomatik · yaklaşık %1 fps",
+   "pl": "Automatycznie · około %1 kl./s"
+  },
+  {
    "zh": "自动NR切档失败",
    "src": "src/engine/EngineController.cpp",
    "zh-TW": "自動 NR 切換檔位失敗",
@@ -63787,7 +64297,7 @@
   },
   {
    "zh": "自然写实",
-   "src": "qml/NrTuningWindow.qml",
+   "src": "qml/NrLayerEditor.qml",
    "zh-TW": "自然寫實",
    "en": "Natural",
    "ja": "ナチュラル",
@@ -63829,6 +64339,21 @@
    "ru": "Сочность",
    "tr": "Canlılık",
    "pl": "Wibracja kolorów (vibrance)"
+  },
+  {
+   "zh": "自然：接近原作。影院：光影更立体。鲜活：颜色更亮",
+   "src": "qml/SimplePanel.qml",
+   "zh-TW": "自然：接近原作。影院：光影更立體。鮮活：顏色更亮",
+   "en": "Natural: close to the game. Cinematic: more depth in light and shadow. Vivid: brighter colours",
+   "ja": "ナチュラル：原作に近い。シネマ：光と影に奥行き。ビビッド：色が明るい",
+   "ko": "자연: 원작에 가까움. 시네마: 빛과 그림자에 깊이. 선명: 더 밝은 색",
+   "es": "Natural: cercano al juego. Cine: más profundidad en luces y sombras. Vivo: colores más brillantes",
+   "fr": "Naturel : proche du jeu. Cinéma : lumières et ombres plus marquées. Vif : couleurs plus éclatantes",
+   "de": "Natürlich: nah am Spiel. Kino: mehr Tiefe in Licht und Schatten. Lebhaft: leuchtendere Farben",
+   "pt-BR": "Natural: próximo do jogo. Cinema: mais profundidade em luz e sombra. Vivo: cores mais brilhantes",
+   "ru": "Естественный: близко к игре. Кино: больше глубины в свете и тенях. Яркий: насыщеннее цвета",
+   "tr": "Doğal: oyuna yakın. Sinematik: ışık ve gölgede daha fazla derinlik. Canlı: daha parlak renkler",
+   "pl": "Naturalny: blisko gry. Kinowy: więcej głębi w świetle i cieniu. Żywy: jaśniejsze kolory"
   },
   {
    "zh": "自由",
@@ -64807,7 +65332,7 @@
   },
   {
    "zh": "节能模式",
-   "src": "qml/SimplePanel.qml",
+   "src": "qml/AutoTunePanel.qml",
    "zh-TW": "節能模式",
    "en": "Eco mode",
    "ja": "エコモード",
@@ -68766,21 +69291,6 @@
    "pl": "Najpierw połącz transmisję i kontroler PC z żyroskopem. Tryb tylko podglądu nie używa kontrolera PC."
   },
   {
-   "zh": "请先连接采集卡或打开游戏画面/视频，再开始自动配置",
-   "src": "qml/AutoTunePanel.qml",
-   "zh-TW": "請先連接擷取卡或開啟遊戲畫面/影片，再開始自動設定",
-   "en": "Connect a capture card or open a game / video first, then start auto setup",
-   "ja": "先にキャプチャーカードを接続するかゲーム映像／動画を開いてから、自動設定を始めてください",
-   "ko": "먼저 캡처 카드를 연결하거나 게임 화면/동영상을 연 뒤 자동 구성을 시작하세요",
-   "es": "Conecta antes una capturadora o abre un juego / vídeo y luego inicia la configuración automática",
-   "fr": "Connectez d’abord une carte d’acquisition ou ouvrez un jeu / une vidéo, puis lancez la configuration automatique",
-   "de": "Erst eine Capture-Karte verbinden oder ein Spiel / Video öffnen, dann die automatische Einrichtung starten",
-   "pt-BR": "Conecte antes uma placa de captura ou abra um jogo / vídeo e depois inicie a configuração automática",
-   "ru": "Сначала подключите карту захвата или откройте игру / видео, затем запустите автонастройку",
-   "tr": "Otomatik kurulumu başlatmadan önce bir yakalama kartı bağlayın veya oyun / video açın",
-   "pl": "Najpierw podłącz kartę przechwytującą lub otwórz grę / wideo, a następnie uruchom automatyczną konfigurację"
-  },
-  {
    "zh": "请先选择一个游戏窗口。",
    "src": "qml/GameLimitRows.qml",
    "zh-TW": "請先選擇一個遊戲視窗。",
@@ -68824,6 +69334,21 @@
    "ru": "Сначала выберите разрешение и формат пикселя",
    "tr": "Önce bir çözünürlük ve piksel formatı seçin",
    "pl": "Najpierw wybierz rozdzielczość i format pikseli"
+  },
+  {
+   "zh": "请先选择游戏窗口或打开视频",
+   "src": "qml/AutoTunePanel.qml",
+   "zh-TW": "請先選擇遊戲視窗或開啟影片",
+   "en": "First choose the game window or open a video",
+   "ja": "先にゲームのウィンドウを選ぶか、動画を開いてください",
+   "ko": "먼저 게임 창을 선택하거나 동영상을 여세요",
+   "es": "Primero elija la ventana del juego o abra un vídeo",
+   "fr": "Choisissez d’abord la fenêtre du jeu ou ouvrez une vidéo",
+   "de": "Wählen Sie zuerst das Spielfenster oder öffnen Sie ein Video",
+   "pt-BR": "Primeiro escolha a janela do jogo ou abra um vídeo",
+   "ru": "Сначала выберите окно игры или откройте видео",
+   "tr": "Önce oyun penceresini seçin veya bir video açın",
+   "pl": "Najpierw wybierz okno gry lub otwórz film"
   },
   {
    "zh": "请先选择设备并等待查询完成",
@@ -68977,18 +69502,18 @@
   },
   {
    "zh": "请打开视频或图片",
-   "src": "include/studio/engine/EngineController.h",
-   "zh-TW": "請開啟影片或圖片",
-   "en": "Open a video or image",
-   "ja": "動画または画像を開いてください",
-   "ko": "비디오 또는 이미지 열기",
-   "es": "Abre un vídeo o una imagen",
-   "fr": "Ouvrez une vidéo ou une image",
-   "de": "Video oder Bild öffnen",
-   "pt-BR": "Abra um vídeo ou uma imagem",
-   "ru": "Откройте видео или изображение",
-   "tr": "Bir video veya görüntü açın",
-   "pl": "Otwórz wideo lub obraz"
+   "src": "qml/ProPage.qml",
+   "zh-TW": "選擇要增強的遊戲或影片",
+   "en": "Choose a game or a video to enhance",
+   "ja": "画質を高めるゲームや動画を選んでください",
+   "ko": "향상할 게임이나 동영상을 선택하세요",
+   "es": "Elija un juego o un vídeo para mejorar",
+   "fr": "Choisissez un jeu ou une vidéo à améliorer",
+   "de": "Wählen Sie ein Spiel oder Video zum Verbessern",
+   "pt-BR": "Escolha um jogo ou vídeo para melhorar",
+   "ru": "Выберите игру или видео для улучшения",
+   "tr": "İyileştirilecek oyunu veya videoyu seçin",
+   "pl": "Wybierz grę lub film do ulepszenia"
   },
   {
    "zh": "请把诊断包发给开发者以便定位。",
@@ -70131,21 +70656,6 @@
    "pl": "Align to source window"
   },
   {
-   "zh": "贴合原窗口时可精确穿透鼠标；填满或拉伸支持键盘和手柄，鼠标点击会被拦截以免错位。%1 调整画面，%2 退出；独占全屏请改为无边框窗口",
-   "src": "qml/ScreenSourceDialog.qml",
-   "zh-TW": "貼合原視窗時可精確穿透滑鼠；填滿或拉伸支援鍵盤和手把，滑鼠點擊會被攔截以免錯位。%1 調整畫面，%2 退出；獨佔全螢幕請改為無邊框視窗",
-   "en": "Original-window alignment supports precise mouse passthrough. Fill/stretch supports keyboard and gamepad; mouse clicks are blocked to prevent misalignment. %1 adjusts the picture; %2 exits. Use borderless instead of exclusive fullscreen.",
-   "ja": "元のウィンドウに合わせると正確なマウス透過を利用できます。塗りつぶし・引き伸ばしではキーボードとゲームパッドに対応し、位置ずれを防ぐためマウスクリックを遮断します。%1 で画面調整、%2 で終了。排他全画面ではなくボーダーレスにしてください。",
-   "ko": "원본 창 정렬은 마우스 위치를 정확히 전달합니다. 채우기·늘리기는 키보드와 게임패드를 지원하며 위치 오차를 막기 위해 마우스 클릭을 차단합니다. %1로 화면을 조절하고 %2로 종료합니다. 독점 전체 화면 대신 테두리 없는 창 모드를 사용하세요.",
-   "es": "La alineación de ventana original admite un paso preciso del ratón. Fill/stretch admite teclado y gamepad; los clics del ratón se bloquean para evitar la desalineación. %1 ajusta la imagen; %2 sale. Utilice sin fronteras en lugar de pantalla completa exclusiva.",
-   "fr": "L'alignement de la fenêtre d'origine prend en charge le passage précis de la souris. Remplir/stretch prend en charge le clavier et le gamepad; les clics de souris sont bloqués pour éviter un désalignement. %1 règle l'image; %2 sort. Utilisez sans bordure au lieu de plein écran exclusif.",
-   "de": "Original-Fenster-Ausrichtung unterstützt präzise Mausdurchgang. Fill/Stretch unterstützt Tastatur und Gamepad; Mausklicks werden blockiert, um Fehlausrichtungen zu verhindern. %1 passt das Bild an; %2 verlässt. Verwenden Sie Borderless anstelle von exklusivem Vollbild.",
-   "pt-BR": "Alinhamento de janela original suporta passagem precisa do mouse. O preenchimento/alongamento suporta teclado e gamepad; os cliques do mouse são bloqueados para evitar o desalinhamento. %1 ajusta a imagem; %2 sai. Use sem bordas em vez de tela cheia exclusiva.",
-   "ru": "Оригинальное выравнивание окон поддерживает точный проход мыши. Заполнение / растяжка поддерживает клавиатуру и геймпад; щелчки мыши блокируются для предотвращения смещения. %1 настраивает картинку; %2 выходит. Используйте без границ вместо эксклюзивного полноэкранного.",
-   "tr": "Original-window alignment supports precise mouse passthrough. Fill/stretch supports keyboard and gamepad; mouse clicks are blocked to prevent misalignment. %1 adjusts the picture; %2 exits. Use borderless instead of exclusive fullscreen.",
-   "pl": "Original-window alignment supports precise mouse passthrough. Fill/stretch supports keyboard and gamepad; mouse clicks are blocked to prevent misalignment. %1 adjusts the picture; %2 exits. Use borderless instead of exclusive fullscreen."
-  },
-  {
    "zh": "资源不可用",
    "src": "src/pipeline/EnhanceGraph.cpp",
    "zh-TW": "資源不可用",
@@ -71257,7 +71767,7 @@
   },
   {
    "zh": "轻微",
-   "src": "qml/ProDisplayPanel.qml",
+   "src": "qml/AutoTunePanel.qml",
    "zh-TW": "輕微",
    "en": "Slight",
    "ja": "わずか",
@@ -72651,6 +73161,21 @@
    "pl": "Ten tryb nie ma jeszcze presetów."
   },
   {
+   "zh": "这个画面上没有改进空间：%1",
+   "src": "qml/AutoTunePanel.qml",
+   "zh-TW": "這個畫面上沒有改進空間：%1",
+   "en": "Nothing to gain on this picture: %1",
+   "ja": "この画面では改善の余地なし：%1",
+   "ko": "이 화면에서는 개선할 여지 없음: %1",
+   "es": "Nada que ganar en esta imagen: %1",
+   "fr": "Rien à gagner sur cette image : %1",
+   "de": "Auf diesem Bild nichts zu gewinnen: %1",
+   "pt-BR": "Nada a ganhar nesta imagem: %1",
+   "ru": "На этой картинке улучшить нечего: %1",
+   "tr": "Bu görüntüde kazanılacak bir şey yok: %1",
+   "pl": "Na tym obrazie nie ma czego poprawić: %1"
+  },
+  {
    "zh": "这个目标所在的显示器接在 %1 上，DLSS 5 Studio 在 %2 上处理：每帧画面都要由 Windows 在两块显卡之间复制，延迟更高。双显卡分工时，建议把显示器接到处理用的显卡上（笔记本可开独显直连）",
    "src": "qml/ScreenSourceDialog.qml",
    "zh-TW": "這個目標所在的顯示器接在 %1 上，DLSS 5 Studio 在 %2 上處理：每格畫面都要由 Windows 在兩張顯示卡之間複製，延遲更高。雙顯示卡分工時，建議把顯示器接到處理用的顯示卡上（筆電可開啟獨顯直連）",
@@ -73701,6 +74226,36 @@
    "pl": "Dopasuj"
   },
   {
+   "zh": "适应屏幕",
+   "src": "qml/ScreenSourceDialog.qml",
+   "zh-TW": "適應螢幕",
+   "en": "Fit to screen",
+   "ja": "画面に合わせる",
+   "ko": "화면에 맞춤",
+   "es": "Ajustar a la pantalla",
+   "fr": "Ajuster à l'écran",
+   "de": "An Bildschirm anpassen",
+   "pt-BR": "Ajustar à tela",
+   "ru": "По размеру экрана",
+   "tr": "Ekrana sığdır",
+   "pl": "Dopasuj do ekranu"
+  },
+  {
+   "zh": "适应屏幕：尽可能放大并居中，不变形。贴合原窗口：保持游戏大小，鼠标点击准确。填满屏幕：裁掉超出部分",
+   "src": "qml/ScreenSourceDialog.qml",
+   "zh-TW": "適應螢幕：盡可能放大並置中，不變形。貼合原視窗：保持遊戲大小，滑鼠點擊準確。填滿螢幕：裁掉超出部分",
+   "en": "Fit to screen: as large as possible, centred, not distorted. Align to source window: keeps the game's size, and mouse clicks land where you see them. Fill screen: cuts off what doesn't fit.",
+   "ja": "画面に合わせる：ゆがめずに最大まで拡大して中央に表示。元のウィンドウに合わせる：ゲームの大きさのまま、クリック位置も正確。画面を埋める：はみ出す部分を切り取り。",
+   "ko": "화면에 맞춤: 비율을 유지하며 최대한 크게, 가운데 표시. 원본 창 정렬: 게임 크기 유지, 마우스 클릭 위치 정확. 화면 채우기: 넘치는 부분은 잘립니다.",
+   "es": "Ajustar a la pantalla: lo más grande posible, centrada y sin deformar. Alinear con la ventana de origen: mantiene el tamaño del juego y los clics son exactos. Llenar la pantalla: recorta lo que sobra.",
+   "fr": "Ajuster à l'écran : le plus grand possible, centré, sans déformation. Aligner sur la fenêtre source : garde la taille du jeu, les clics tombent juste. Remplir l'écran : coupe ce qui dépasse.",
+   "de": "An Bildschirm anpassen: so groß wie möglich, zentriert, unverzerrt. Am Quellfenster ausrichten: behält die Spielgröße, Mausklicks treffen genau. Bildschirm füllen: schneidet ab, was übersteht.",
+   "pt-BR": "Ajustar à tela: o maior possível, centralizada, sem distorção. Alinhar à janela de origem: mantém o tamanho do jogo e os cliques são exatos. Preencher a tela: corta o que sobra.",
+   "ru": "По размеру экрана: как можно крупнее, по центру, без искажений. По исходному окну: размер игры сохраняется, щелчки попадают точно. Заполнить экран: лишнее обрезается.",
+   "tr": "Ekrana sığdır: olabildiğince büyük, ortada, bozulmadan. Kaynak pencereye hizala: oyunun boyutu korunur, tıklamalar tam yerine gider. Ekranı doldur: taşan kısım kesilir.",
+   "pl": "Dopasuj do ekranu: jak największy, wyśrodkowany, bez zniekształceń. Wyrównaj do okna źródłowego: zachowuje rozmiar gry, kliknięcia są dokładne. Wypełnij ekran: obcina to, co wystaje."
+  },
+  {
    "zh": "适应窗口",
    "src": "qml/ScreenSourceDialog.qml",
    "zh-TW": "適應視窗",
@@ -74061,6 +74616,21 @@
    "pl": "Wybierz, do której krawędzi ekranu zadokować teksty piosenek: Lewa/Prawa pokazuje także tytuł i wykonawcę; Górna/Dolna pokazuje tylko zwięzłe teksty."
   },
   {
+   "zh": "选择游戏窗口",
+   "src": "qml/AutoTunePanel.qml",
+   "zh-TW": "選擇遊戲視窗",
+   "en": "Choose the game window",
+   "ja": "ゲームのウィンドウを選ぶ",
+   "ko": "게임 창 선택",
+   "es": "Elegir la ventana del juego",
+   "fr": "Choisir la fenêtre du jeu",
+   "de": "Spielfenster wählen",
+   "pt-BR": "Escolher a janela do jogo",
+   "ru": "Выбрать окно игры",
+   "tr": "Oyun penceresini seç",
+   "pl": "Wybierz okno gry"
+  },
+  {
    "zh": "选择用于采集卡手柄控制的 Xbox 主机",
    "src": "qml/XboxSourceDialog.qml",
    "zh-TW": "選擇用於擷取卡手把控制的 Xbox 主機",
@@ -74121,6 +74691,21 @@
    "pl": "Wybierz obraz tła"
   },
   {
+   "zh": "选择要增强的游戏或视频",
+   "src": "qml/ProPage.qml",
+   "zh-TW": "選擇要增強的遊戲或影片",
+   "en": "Choose a game or a video to enhance",
+   "ja": "画質を高めるゲームや動画を選んでください",
+   "ko": "향상할 게임이나 동영상을 선택하세요",
+   "es": "Elija un juego o un vídeo para mejorar",
+   "fr": "Choisissez un jeu ou une vidéo à améliorer",
+   "de": "Wählen Sie ein Spiel oder Video zum Verbessern",
+   "pt-BR": "Escolha um jogo ou vídeo para melhorar",
+   "ru": "Выберите игру или видео для улучшения",
+   "tr": "İyileştirilecek oyunu veya videoyu seçin",
+   "pl": "Wybierz grę lub film do ulepszenia"
+  },
+  {
    "zh": "选择要处理的图片",
    "src": "src/ui/bridge/Export.cpp",
    "zh-TW": "選擇要處理的圖片",
@@ -74134,6 +74719,21 @@
    "ru": "Выбрать изображения для обработки",
    "tr": "İşlenecek görüntüleri seçin",
    "pl": "Wybierz obrazy do przetworzenia"
+  },
+  {
+   "zh": "选择要改进的方面",
+   "src": "qml/AutoTunePanel.qml",
+   "zh-TW": "選擇要改進的方面",
+   "en": "Choose what to improve",
+   "ja": "改善する点を選択",
+   "ko": "개선할 항목 선택",
+   "es": "Elige qué mejorar",
+   "fr": "Choisissez quoi améliorer",
+   "de": "Was soll verbessert werden?",
+   "pt-BR": "Escolha o que melhorar",
+   "ru": "Выберите, что улучшить",
+   "tr": "Neyin iyileşeceğini seçin",
+   "pl": "Wybierz, co poprawić"
   },
   {
    "zh": "选择设备和格式后连接",
@@ -74362,7 +74962,7 @@
   },
   {
    "zh": "通透鲜活",
-   "src": "qml/NrTuningWindow.qml",
+   "src": "qml/NrLayerEditor.qml",
    "zh-TW": "通透鮮活",
    "en": "Vivid",
    "ja": "クリア・鮮活",
@@ -79716,6 +80316,21 @@
    "pl": "Kolor"
   },
   {
+   "zh": "颜色偏差 %1",
+   "src": "qml/AutoTunePanel.qml",
+   "zh-TW": "顏色偏差 %1",
+   "en": "Colour drift %1",
+   "ja": "色のずれ %1",
+   "ko": "색상 편차 %1",
+   "es": "Desvío de color %1",
+   "fr": "Écart de couleur %1",
+   "de": "Farbabweichung %1",
+   "pt-BR": "Desvio de cor %1",
+   "ru": "Сдвиг цвета %1",
+   "tr": "Renk sapması %1",
+   "pl": "Odchylenie koloru %1"
+  },
+  {
    "zh": "颜色分级",
    "src": "qml/ColourPanel.qml",
    "zh-TW": "顏色分級",
@@ -79744,6 +80359,36 @@
    "ru": "Точнее цвета",
    "tr": "Aslına daha yakın renkler",
    "pl": "Wierniejsze kolory"
+  },
+  {
+   "zh": "颜色更浓，亮度不变",
+   "src": "qml/AutoTunePanel.qml",
+   "zh-TW": "顏色更濃，亮度不變",
+   "en": "Richer colours, same brightness",
+   "ja": "明るさはそのまま、色を濃く",
+   "ko": "밝기는 그대로, 색은 더 진하게",
+   "es": "Colores más intensos, mismo brillo",
+   "fr": "Couleurs plus riches, même luminosité",
+   "de": "Kräftigere Farben, gleiche Helligkeit",
+   "pt-BR": "Cores mais ricas, mesmo brilho",
+   "ru": "Насыщеннее цвета, та же яркость",
+   "tr": "Daha zengin renkler, aynı parlaklık",
+   "pl": "Bogatsze kolory, ta sama jasność"
+  },
+  {
+   "zh": "颜色更鲜艳",
+   "src": "qml/AutoTunePanel.qml",
+   "zh-TW": "顏色更鮮豔",
+   "en": "More vivid colours",
+   "ja": "より鮮やかな色",
+   "ko": "더 선명한 색상",
+   "es": "Colores más vivos",
+   "fr": "Couleurs plus vives",
+   "de": "Lebendigere Farben",
+   "pt-BR": "Cores mais vivas",
+   "ru": "Ярче цвета",
+   "tr": "Daha canlı renkler",
+   "pl": "Żywsze kolory"
   },
   {
    "zh": "颜色预设",
@@ -79939,6 +80584,21 @@
    "ru": "Дополнительная кнопка 6",
    "tr": "Ek düğme 6",
    "pl": "Dodatkowy przycisk 6"
+  },
+  {
+   "zh": "风格 %1",
+   "src": "qml/SimplePanel.qml",
+   "zh-TW": "風格 %1",
+   "en": "Style %1",
+   "ja": "スタイル %1",
+   "ko": "스타일 %1",
+   "es": "Estilo %1",
+   "fr": "Style %1",
+   "de": "Stil %1",
+   "pt-BR": "Estilo %1",
+   "ru": "Стиль %1",
+   "tr": "Stil %1",
+   "pl": "Styl %1"
   },
   {
    "zh": "风格响应灵敏度",
@@ -80871,6 +81531,21 @@
    "pl": "Żywe kolory / wyraźne krawędzie"
   },
   {
+   "zh": "鲜艳度 %1%",
+   "src": "qml/AutoTunePanel.qml",
+   "zh-TW": "鮮豔度 %1%",
+   "en": "Vividness %1%",
+   "ja": "鮮やかさ %1%",
+   "ko": "선명도(색) %1%",
+   "es": "Viveza %1 %",
+   "fr": "Vivacité %1 %",
+   "de": "Lebendigkeit %1 %",
+   "pt-BR": "Vivacidade %1%",
+   "ru": "Яркость цвета %1 %",
+   "tr": "Canlılık %1%",
+   "pl": "Żywość %1%"
+  },
+  {
    "zh": "麦克风单独音轨",
    "src": "qml/SettingsPage.qml",
    "zh-TW": "麥克風單獨音軌",
@@ -81186,21 +81861,6 @@
    "pl": "Domyślnie wyłączone · stabilizuje tylko niezmienne części obrazu; poruszające się części nie ulegają rozmazaniu"
   },
   {
-   "zh": "默认关闭 · 画面变化小时借用上一帧结果，最高省 30–50% 耗时",
-   "src": "qml/ProPage.qml",
-   "zh-TW": "預設關閉 · 畫面變化小時借用上一幀結果，最高省 30–50% 耗時",
-   "en": "Off by default · reuses the previous frame on calm scenes to save up to 30–50% GPU time",
-   "ja": "既定オフ · 動きが少ない場面で前フレームを再利用し最大 30〜50% 処理時間を短縮",
-   "ko": "기본 꺼짐 · 화면 변화가 적을 때 이전 프레임 결과를 재사용해 최대 30–50% 시간 절감",
-   "es": "Desactivado por defecto · reutiliza el fotograma previo en escenas tranquilas, ahorrando hasta 30–50 %",
-   "fr": "Désactivé par défaut · réutilise l'image précédente sur les scènes calmes, jusqu'à 30–50 % d'économie",
-   "de": "Standardmäßig aus · nutzt bei ruhigen Szenen das Vorbild weiter und spart bis zu 30–50 % Zeit",
-   "pt-BR": "Desligado por padrão · reutiliza o quadro anterior em cenas calmas, economizando até 30–50%",
-   "ru": "По умолч. выкл. · использует прошлый кадр на спокойных сценах, экономя до 30–50% времени",
-   "tr": "Varsayılan olarak kapalı · sakin sahnelerde önceki kareyi yeniden kullanarak 30–50% oranına kadar GPU süresi tasarrufu sağlar",
-   "pl": "Domyślnie wyłączone · w spokojnych scenach ponownie używa poprzedniej klatki, oszczędzając do 30–50% czasu GPU"
-  },
-  {
    "zh": "默认关闭 · 高速移动时修补画面四周刚进出画面的内容（重影、错位块），纯 VFG 下采用超轻边缘算法不占光流引擎。XeSS 补帧不支持。",
    "src": "qml/NodePage.qml",
    "zh-TW": "預設關閉 · 高速移動時修補畫面四周剛進出畫面的內容（重影、錯位塊），純 VFG 下採用超輕邊緣演算法不佔光流引擎。XeSS 補幀不支援。",
@@ -81364,6 +82024,21 @@
    "ru": "Вкл. по умолчанию · Высокий/Средний используют кэшированный движок DirectML + HLSL (заметно быстрее на 3X+, нативная настройка разрешения без патчей); выключите для возврата к CUDA VFG",
    "tr": "Varsayılan açık · Yüksek/Orta seviyeleri DirectML + HLSL önbellekli motoru kullanır (3X+ çok daha hızlı, ikili yama olmadan yerel çözünürlük ayarı); orijinal CUDA VFG'ye dönmek için kapatın",
    "pl": "Domyślnie włączone · High/Medium używają silnika z pamięcią podręczną DirectML + HLSL (znacznie szybszy przy 3X+, natywne skalowanie rozdzielczości przepływu bez łatania plików binarnych); wyłącz, aby wrócić do oryginalnego CUDA VFG"
+  },
+  {
+   "zh": "默认放大到屏幕并居中：键盘和手柄照常使用，指针可见时鼠标点击会被拦截以免错位。需要用鼠标点击时选择「贴合原窗口」。%1 调整画面，%2 退出；独占全屏请改为无边框窗口",
+   "src": "qml/ScreenSourceDialog.qml",
+   "zh-TW": "預設放大到螢幕並置中：鍵盤和手把照常使用，指標可見時滑鼠點擊會被攔截以免錯位。需要用滑鼠點擊時選擇「貼合原視窗」。%1 調整畫面，%2 退出；獨佔全螢幕請改為無邊框視窗",
+   "en": "The picture is enlarged to the screen and centred. Keyboard and gamepad work as usual; while the pointer is visible, mouse clicks are held back. To click with the mouse, choose “Align to source window”. %1 adjusts the picture, %2 exits. Use borderless instead of exclusive fullscreen.",
+   "ja": "画面いっぱいに拡大して中央に表示します。キーボードとゲームパッドは普段どおり使え、ポインターが見えている間はクリックを止めます。マウスで操作するときは「元のウィンドウに合わせる」を選びます。%1 で画面調整、%2 で終了。排他的全画面ではなくボーダーレスにしてください。",
+   "ko": "화면에 맞게 확대해 가운데에 표시합니다. 키보드와 게임패드는 그대로 쓰고, 포인터가 보일 때는 마우스 클릭을 막습니다. 마우스로 클릭하려면 원본 창 정렬을 선택하세요. %1 화면 조정, %2 종료. 독점 전체 화면 대신 테두리 없는 창을 쓰세요.",
+   "es": "La imagen se amplía a la pantalla y se centra. Teclado y mando funcionan como siempre; mientras se ve el puntero, los clics se bloquean. Para usar el ratón, elige alinear con la ventana de origen. %1 ajusta la imagen, %2 sale. Usa ventana sin bordes en lugar de pantalla completa exclusiva.",
+   "fr": "L'image est agrandie à l'écran et centrée. Clavier et manette fonctionnent comme d'habitude ; tant que le pointeur est visible, les clics sont bloqués. Pour cliquer à la souris, choisissez « Aligner sur la fenêtre source ». %1 règle l'image, %2 quitte. Utilisez le mode sans bordure plutôt que le plein écran exclusif.",
+   "de": "Das Bild wird auf den Bildschirm vergrößert und zentriert. Tastatur und Gamepad funktionieren wie gewohnt; solange der Zeiger sichtbar ist, werden Mausklicks gesperrt. Zum Klicken am Quellfenster ausrichten. %1 passt das Bild an, %2 beendet. Randlos statt exklusivem Vollbild verwenden.",
+   "pt-BR": "A imagem é ampliada para a tela e centralizada. Teclado e controle funcionam normalmente; enquanto o ponteiro está visível, os cliques são bloqueados. Para usar o mouse, alinhe à janela de origem. %1 ajusta a imagem, %2 sai. Use janela sem bordas em vez de tela cheia exclusiva.",
+   "ru": "Картинка увеличивается до экрана и выводится по центру. Клавиатура и геймпад работают как обычно; пока виден указатель, щелчки блокируются. Чтобы щёлкать мышью, выберите выравнивание по исходному окну. %1 — настройка картинки, %2 — выход. Вместо исключительного полноэкранного режима используйте окно без рамки.",
+   "tr": "Görüntü ekrana göre büyütülür ve ortalanır. Klavye ve oyun kumandası her zamanki gibi çalışır; imleç görünürken tıklamalar engellenir. Fareyle tıklamak için kaynak pencereye hizalayın. %1 görüntüyü ayarlar, %2 çıkar. Özel tam ekran yerine kenarlıksız pencere kullanın.",
+   "pl": "Obraz jest powiększony do ekranu i wyśrodkowany. Klawiatura i pad działają jak zwykle; gdy widać wskaźnik, kliknięcia są blokowane. Aby klikać myszą, wyrównaj do okna źródłowego. %1 dostosowuje obraz, %2 kończy. Zamiast wyłącznego pełnego ekranu użyj okna bez ramki."
   },
   {
    "zh": "默认显示副字幕",

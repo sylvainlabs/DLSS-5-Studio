@@ -21,13 +21,16 @@
 int wmain(int argc, wchar_t** argv)
 {
     if (argc < 3) {
-        std::fwprintf(stderr, L"usage: studio_export_probe <input> <output> [--hevc] [--video-hdr] [--dlss-fg] [--protect-crosshair] [--max-frames N] [--trim-start seconds] [--trim-end seconds] [--audio-stream index] [--rate-control cbr|vbr|cq] [--bitrate-mbps N]\n");
+        std::fwprintf(stderr, L"usage: studio_export_probe <input> <output> [--hevc] [--video-hdr] [--dlss-fg] [--protect-crosshair] [--sr quality] [--sr-model N] [--sr-target 1440|2160] [--nr] [--nr-size percent] [--nr-first] [--max-frames N] [--trim-start seconds] [--trim-end seconds] [--audio-stream index] [--rate-control cbr|vbr|cq] [--bitrate-mbps N]\n");
         return 2;
     }
     const std::wstring input = argv[1];
     const std::wstring output = argv[2];
     bool hevc = false, videoHdr = false, dlssFg = false, protectCrosshair = false;
     unsigned maxFrames = 0;
+    // Super resolution by videoSrQuality (0 DLSS SR, 1..4 RTX Video SR, 5 FSR, 24 NIS) and NR, to compare pictures.
+    int srQuality = -1, srModel = 0, srTarget = 2160, nrSize = 100;
+    bool nr = false, nrFirst = false;
     double trimStart = 0.0, trimEnd = 0.0;
     int audioStream = -1;
     auto rateControl = studio::sink::ExportRateControl::Cq;
@@ -42,6 +45,19 @@ int wmain(int argc, wchar_t** argv)
             dlssFg = true;
         } else if (arg == L"--protect-crosshair") {
             protectCrosshair = true;
+        } else if (arg == L"--sr" && i + 1 < argc) {
+            srQuality = int(std::wcstol(argv[++i], nullptr, 10));
+        } else if (arg == L"--sr-model" && i + 1 < argc) {
+            srModel = int(std::wcstol(argv[++i], nullptr, 10));
+        } else if (arg == L"--sr-target" && i + 1 < argc) {
+            srTarget = int(std::wcstol(argv[++i], nullptr, 10));
+        } else if (arg == L"--nr") {
+            nr = true;
+        } else if (arg == L"--nr-first") {
+            nr = nrFirst = true;
+        } else if (arg == L"--nr-size" && i + 1 < argc) {
+            nr = true;
+            nrSize = int(std::wcstol(argv[++i], nullptr, 10));
         } else if (arg == L"--max-frames" && i + 1 < argc) {
             maxFrames = unsigned(std::wcstoul(argv[++i], nullptr, 10));
         } else if (arg == L"--trim-start" && i + 1 < argc) {
@@ -75,6 +91,22 @@ int wmain(int argc, wchar_t** argv)
     settings.videoHdr.enabled = videoHdr;
     if (dlssFg) settings.multiplier = 2;
     if (protectCrosshair) settings.hudProtect = studio::engine::HudProtectMode::Center;
+    if (srQuality >= 0) {
+        settings.sr = true;
+        settings.videoSrQuality = uint32_t(srQuality);
+        settings.dlssSrModel = uint32_t(srModel);
+        settings.srTarget = srTarget == 1440 ? studio::pipeline::SrTarget::Qhd : studio::pipeline::SrTarget::Uhd4K;
+    }
+    if (nr) {
+        settings.nr = true;
+        settings.nrRuntime = studio::engine::NrRuntime::NvidiaOriginal;
+        settings.lowLatency = nrFirst;
+        settings.nrPolicy = studio::pipeline::nrSizePolicyForPercent(unsigned(std::clamp(nrSize, 25, 100)));
+    }
+    if (const auto error = settings.validate(); !error.empty()) {
+        std::fwprintf(stderr, L"settings refused: %ls\n", error.c_str());
+        return 2;
+    }
     auto options = studio::engine::PlayerOptions::from(settings);
     options.exportStartSeconds = trimStart;
     options.exportEndSeconds = trimEnd;

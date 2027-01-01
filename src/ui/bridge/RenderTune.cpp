@@ -9,7 +9,9 @@
 #include <QImage>
 #include <QProcess>
 #include <QTimer>
+#include <algorithm>
 #include <cmath>
+#include <vector>
 
 namespace studio::ui {
 namespace {
@@ -33,6 +35,35 @@ PictureStats measure(const QImage& picture) {
         }
     }
     return count ? PictureStats{sum / count, 100.0 * clipped / count, double(light) / count} : PictureStats{};
+}
+// What an improvement can aim at besides detail. contrast: how far each spot stands out from its
+// surroundings, in percent of the mean light: relief, which brighter shadows do not take away.
+// dark: the mean light of the dark tones, without the near black tenth that no shadow setting
+// touches. 0 to 255, on a small copy.
+struct PictureTone { double contrast = 0, chroma = 0, dark = 0; };
+PictureTone tone(const QImage& picture) {
+    const QImage view = picture.scaled(QSize(320, 180), Qt::IgnoreAspectRatio, Qt::SmoothTransformation).convertToFormat(QImage::Format_RGB888);
+    const QImage around = view.scaled(QSize(40, 22), Qt::IgnoreAspectRatio, Qt::SmoothTransformation)
+                              .scaled(view.size(), Qt::IgnoreAspectRatio, Qt::SmoothTransformation).convertToFormat(QImage::Format_RGB888);
+    std::vector<double> light;
+    light.reserve(size_t(view.width()) * size_t(view.height()));
+    double sum = 0, chroma = 0, relief = 0;
+    for (int y = 0; y < view.height(); ++y) {
+        const uchar *c = view.constScanLine(y), *n = around.constScanLine(y);
+        for (int x = 0; x < view.width(); ++x, c += 3, n += 3) {
+            const double luma = .2126 * c[0] + .7152 * c[1] + .0722 * c[2];
+            const double out = luma - (.2126 * n[0] + .7152 * n[1] + .0722 * n[2]);
+            light.push_back(luma); sum += luma; relief += out * out;
+            chroma += std::hypot(c[2] - luma, c[0] - luma);
+        }
+    }
+    if (light.empty()) return {};
+    const double count = double(light.size()), mean = sum / count;
+    double dark = 0;
+    std::sort(light.begin(), light.end());
+    const size_t from = light.size() / 10, to = std::max(from + 1, light.size() * 6 / 10);
+    for (size_t i = from; i < to; ++i) dark += light[i];
+    return {100 * std::sqrt(relief / count) / std::max(1.0, mean), chroma / count, dark / double(to - from)};
 }
 // Mean colour and brightness difference per point, 0 to 255, on small copies.
 struct PictureDrift { double colour = 0, light = 0; };
@@ -67,6 +98,7 @@ QVariantMap QmlPlayerBridge::renderTuneDrift(const QString& from, const QString&
 QString QmlPlayerBridge::renderTuneDirectory() const { return QDir(dataDirectory()).filePath(QStringLiteral("render-tune")); }
 
 void QmlPlayerBridge::renderTuneClear() {
+    sink::dropMemoryImages();
     QDir dir(renderTuneDirectory());
     for (const auto& name : dir.entryList({QStringLiteral("shot-*.png"), QStringLiteral("shot-*.jpg"), QStringLiteral("shot-*.jxr")}, QDir::Files))
         dir.remove(name);
@@ -77,28 +109,30 @@ QString QmlPlayerBridge::renderTuneShot(int slot) {
     uint64_t revision = 0;
     if (!restoreNrLabPreview(&revision)) return {};
     const QString path = QDir(renderTuneDirectory()).filePath(
-        QStringLiteral("shot-%1-%2.png").arg(QDateTime::currentMSecsSinceEpoch()).arg(slot));
+        QStringLiteral("shot-%1-%2.mem").arg(QDateTime::currentMSecsSinceEpoch()).arg(slot));
     impl_->engine.saveFrame(wideOf(QDir::toNativeSeparators(path)), revision, sink::HdrScreenshotMode::AutoSdr);
     return path;
 }
 
 QVariantMap QmlPlayerBridge::renderTuneMeasure(const QString& path, const QString& reference) {
-    // The dialog polls: an unfinished file does not load yet.
+    // The dialog polls: a picture that is not there yet gives nothing.
     const QString root = QDir(renderTuneDirectory()).absolutePath() + QLatin1Char('/');
     if (!QFileInfo(path).absoluteFilePath().startsWith(root)) return {};
-    QImage picture(path);
-    if (picture.isNull()) return {};
+    sink::RgbaImage raw;
+    if (!sink::takeMemoryImage(wideOf(QDir::toNativeSeparators(path)), raw)) return {};
+    const QImage picture(raw.pixels.data(), int(raw.width), int(raw.height), qsizetype(raw.width) * 4, QImage::Format_RGBX8888);
     const auto stats = measure(picture);
+    const auto tones = tone(picture);
     const QImage view = picture.width() > 1920 ? picture.scaledToWidth(1920, Qt::SmoothTransformation) : picture;
     const QString preview = QFileInfo(path).path() + QLatin1Char('/') + QFileInfo(path).completeBaseName() + QStringLiteral(".jpg");
     if (!view.convertToFormat(QImage::Format_RGB888).save(preview, "JPG", 93)) return {};
-    QFile::remove(path);
     double colour = -1, light = -1;
     if (QFileInfo(reference).absoluteFilePath().startsWith(root)) if (QImage original(reference); !original.isNull()) {
         const auto shift = drift(original, view);
         colour = shift.colour; light = shift.light;
     }
     return {{"preview", preview}, {"url", QUrl::fromLocalFile(preview)}, {"sharpness", stats.sharpness}, {"clipped", stats.clipped}, {"brightness", stats.brightness},
+            {"contrast", tones.contrast}, {"chroma", tones.chroma}, {"dark", tones.dark},
             {"colourShift", colour}, {"lightShift", light}, {"width", picture.width()}, {"height", picture.height()}};
 }
 

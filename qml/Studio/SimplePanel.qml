@@ -49,6 +49,9 @@ ColumnLayout {
         const set = strengths[i].set
         // The size and the model belong to the quality slider.
         for (const k in set) if (k !== "sizePercent" && k !== "performance") studio.setNrLayerParameter(l.index, k, set[k])
+        // The layers after it follow downwards only: "natural" stays natural, and two strong passes stain faces.
+        const second = Math.min(1, set.total !== undefined ? set.total : 1)
+        for (const x of studio.nrLayers || []) if (x.enabled && !x.residualStack && x.index !== l.index) studio.setNrLayerParameter(x.index, "total", second)
     }
     readonly property var styles: [qsTr("自然写实"), qsTr("影院立体"), qsTr("通透鲜活")]
     readonly property int style: firstNr ? Math.max(0, Math.min(2, Number(firstNr.style) || 0)) : 0
@@ -63,11 +66,18 @@ ColumnLayout {
         const layers = studio.nrLayers.filter(x => x.enabled && !x.residualStack)
         for (let n = 0; n < layers.length; ++n) {
             const l = layers[n]
-            studio.setNrLayerParameter(l.index, "sizePercent", Search.layerSize(n, sizes[i].size))
+            studio.setNrLayerParameter(l.index, "sizePercent", n ? Search.layerSize(n, sizes[i].size) : sizes[i].size) // a choice, not a proposal: up to 100
             studio.setNrLayerParameter(l.index, "performance", sizes[i].size < 80 ? 1 : 0)
         }
     }
+    // "Auto 60 fps" presets choose the multiplier themselves: the target is what one gets.
+    readonly property int autoFps: {
+        const p = studio.pacingProfile || ({}), top = Math.round(studio.displayRefreshHz) || 0
+        return p.mode === "cap" ? (top > 1 ? Math.min(p.fps || 60, top) : p.fps || 60) : p.mode === "free" ? top : 0
+    }
     function setMotion(m) {
+        // Choosing by hand leaves the automatic mode, which would undo the choice.
+        if (autoFps > 0) studio.setPacingProfile("manual")
         if (m > 1) {
             // 高 costs 2.6 times 中 and looks the same: too much from 3X on.
             if (m > 2 && studio.fgBackendName === "vfg" && studio.vfgQuality === 2 && !guidePanel.mediumLocked) studio.vfgQuality = 1
@@ -76,7 +86,10 @@ ColumnLayout {
         studio.fgEnabled = m > 1
     }
     function motionText(m) {
-        const fps = guidePanel.contentFpsGuess(), top = studio.displayRefreshHz > 1 ? studio.displayRefreshHz : 1000
+        if (m > 1 && autoFps > 0) return qsTr("自动 · 约 %1 fps").arg(autoFps)
+        // 5 and 6 keep every second picture of a 60 FPS program before generating.
+        const guess = guidePanel.contentFpsGuess(), halved = m > 1 && (studio.contentRate === 5 || studio.contentRate === 6) && guess >= 55 && guess <= 62
+        const fps = halved ? guess / 2 : guess, top = studio.displayRefreshHz > 1 ? studio.displayRefreshHz : 1000
         return m === 1 ? qsTr("原始帧率") : qsTr("%1X · 约 %2 fps").arg(m).arg(Math.round(Math.min(top, fps * m)))
     }
 
@@ -102,6 +115,7 @@ ColumnLayout {
         id: step
         property string label: ""
         property string valueText: ""
+        property string hint: ""
         property int value: 0
         property int from: 0
         property int to: 4
@@ -110,7 +124,9 @@ ColumnLayout {
         spacing: 4
         RowLayout {
             Layout.fillWidth: true
-            Text { Layout.fillWidth: true; elide: Text.ElideRight; text: step.label; color: Theme.t1; font.family: Theme.fontUi; font.pixelSize: Theme.fsBody }
+            Text { Layout.maximumWidth: Math.ceil(implicitWidth); Layout.fillWidth: true; elide: Text.ElideRight; text: step.label; color: Theme.t1; font.family: Theme.fontUi; font.pixelSize: Theme.fsBody; HoverHandler { id: stepHover } }
+            VHelp { objectName: step.objectName + "-help"; hoverAlso: stepHover.hovered; text: step.hint }
+            Item { Layout.fillWidth: true }
             Text { text: step.valueText; color: Theme.accent; font.family: Theme.fontUi; font.pixelSize: Theme.fsBody; font.weight: Font.DemiBold }
         }
         VSlider {
@@ -147,12 +163,14 @@ ColumnLayout {
             spacing: 6
             RowLayout {
                 Layout.fillWidth: true
-                Text { Layout.fillWidth: true; elide: Text.ElideRight; text: qsTr("画面风格（实验）"); color: Theme.t1; font.family: Theme.fontUi; font.pixelSize: Theme.fsBody }
-                Text { objectName: "simple-style-name"; text: panel.styles[panel.style]; color: Theme.accent; font.family: Theme.fontUi; font.pixelSize: Theme.fsBody; font.weight: Font.DemiBold }
+                Text { Layout.maximumWidth: Math.ceil(implicitWidth); Layout.fillWidth: true; elide: Text.ElideRight; text: qsTr("画面风格"); color: Theme.t1; font.family: Theme.fontUi; font.pixelSize: Theme.fsBody; HoverHandler { id: styleHover } }
+                VHelp { hoverAlso: styleHover.hovered; text: qsTr("自然：接近原作。影院：光影更立体。鲜活：颜色更亮") }
+                Item { Layout.fillWidth: true }
+                Text { objectName: "simple-style-name"; text: qsTr("风格 %1").arg(panel.style); color: Theme.accent; font.family: Theme.fontUi; font.pixelSize: Theme.fsBody; font.weight: Font.DemiBold }
             }
             VSeg {
                 objectName: "simple-style"
-                options: [{ id: "0", label: "0" }, { id: "1", label: "1" }, { id: "2", label: "2" }]
+                options: panel.styles.map((name, i) => ({ id: String(i), label: name }))
                 current: String(panel.style)
                 onPicked: id => panel.setStyle(Number(id))
             }
@@ -160,30 +178,43 @@ ColumnLayout {
         Step {
             objectName: "simple-strength"
             enabled: guidePanel.nrAvailable
+            hint: qsTr("效果有多明显：越往右越夸张")
             label: qsTr("效果强度"); value: panel.strength; valueText: panel.strengths[panel.strength].label
             onMoved: v => panel.setStrength(v)
         }
         Step {
             objectName: "simple-quality"
             enabled: guidePanel.nrAvailable
+            hint: qsTr("NR 计算的画面大小：越高越清晰，也越占显卡")
             label: qsTr("画面质量"); value: panel.quality; valueText: panel.sizes[panel.quality].label
             onMoved: v => panel.setQuality(v)
         }
         Step {
             objectName: "simple-motion"
             enabled: guidePanel.anyFg
+            hint: qsTr("在游戏画面之间补出更多画面：更流畅，也更占显卡")
             label: qsTr("流畅度"); from: 1; to: 4; value: panel.motion; valueText: panel.motionText(panel.motion)
             onMoved: v => panel.setMotion(v)
         }
         Text {
             objectName: "simple-now"
             readonly property bool full: studio.gpuUtilization >= 95
+            readonly property string hog: studio.gpuHog ?? ""
             visible: studio.running && studio.submitFps > 0
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
             text: qsTr("现在：%1 fps · 显卡 %2%").arg(Math.round(studio.submitFps)).arg(Math.round(studio.gpuUtilization))
-                  + (full ? " · " + qsTr("显卡已满，请降低质量或流畅度") : "")
-            color: full ? Theme.warn : Theme.t2
+                  + (hog ? "\n" + qsTr("%1 正在大量占用显卡：请关闭或暂停它").arg(hog) : full ? " · " + qsTr("显卡已满，请降低质量或流畅度") : "")
+            color: full || hog ? Theme.warn : Theme.t2
+            font.family: Theme.fontUi; font.pixelSize: Theme.fsSmall
+        }
+        Text {
+            objectName: "simple-relief"
+            visible: studio.running && studio.captureRelief === true
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            text: qsTr("显卡跟不上：每两张游戏画面只处理一张，保持流畅")
+            color: Theme.t2
             font.family: Theme.fontUi; font.pixelSize: Theme.fsSmall
         }
         RowLayout {
@@ -206,6 +237,25 @@ ColumnLayout {
                 checked: parent.state_ === "default" || studio.ecoActive === true
                 Accessible.name: qsTr("节能模式")
                 onToggled: on => studio.setPreference("ecoMode", on)
+            }
+        }
+        RowLayout {
+            objectName: "simple-reuse-row"
+            readonly property bool wanted: !!panel.firstNr && panel.firstNr.runtime !== 4
+            visible: wanted
+            Layout.fillWidth: true
+            spacing: 10
+            Text { Layout.maximumWidth: Math.ceil(implicitWidth); Layout.fillWidth: true; elide: Text.ElideRight; text: qsTr("NR Boost（自动）"); color: Theme.t1; font.family: Theme.fontUi; font.pixelSize: Theme.fsBody; HoverHandler { id: reuseHover } }
+            VHelp {
+                hoverAlso: reuseHover.hovered
+                text: qsTr("只在显卡跟不上时启用，并逐级加大：先每 4 帧复用 1 帧，再每 3 帧，最多每 2 帧。每升一级都会先看是否够用。") + "\n" + qsTr("中间帧可能缺少部分增强，画面会闪烁，30 fps 左右时尤其明显。") + (studio.nrReuseMode > 0 && studio.nrReuseStatus ? "\n" + studio.nrReuseStatus : "")
+            }
+            Item { Layout.fillWidth: true }
+            VSwitch {
+                objectName: "simple-reuse"
+                checked: studio.nrReuseMode > 0
+                Accessible.name: qsTr("NR Boost（自动）")
+                onToggled: on => studio.nrReuseMode = on ? 1 : 0
             }
         }
     }

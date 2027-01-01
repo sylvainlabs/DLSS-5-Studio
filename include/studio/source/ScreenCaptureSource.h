@@ -72,6 +72,9 @@ public:
     void* frameEvent()const;
     // A captured picture reached the screen this long after its capture (100 ns).
     void pictureShown(int64_t delay100ns);
+    // Something waits for a picture (new settings, the start of the enhancement). A window that does
+    // not move sends none by itself: the capture is then restarted, which yields a real one.
+    void requestPicture();
 private:
     struct Impl;std::unique_ptr<Impl> p_;
 };

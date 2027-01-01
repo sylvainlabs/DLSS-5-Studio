@@ -89,6 +89,17 @@ int wmain(int argc,wchar_t** argv){
         check(std::filesystem::exists(out/L"rotation.old.log")&&read(out/L"rotation.log").find("FINAL_ROTATION_MARKER")!=std::string::npos,"asynchronous rotation preserves final marker and old log");
     }
     {
+        auto owned=std::make_unique<studio::Logger>();auto& logger=*owned;logger.setConsoleEnabled(false);logger.setTelemetryInterval(600);
+        logger.openFile((out/L"telemetry.log").wstring());logger.startAsync();
+        const auto lines=[&](const char* what){logger.flush();const auto text=read(out/L"telemetry.log");size_t n=0;for(size_t at=0;(at=text.find(what,at))!=std::string::npos;++at)++n;return n;};
+        for(int i=0;i<20;++i){logger.write(studio::LogLevel::Info,"frame-rate","fps="+std::to_string(i));logger.write(studio::LogLevel::Info,"session","step="+std::to_string(i));}
+        check(lines("[frame-rate]")==1&&lines("[session]")==20,"only the counters written every second are thinned out");
+        logger.write(studio::LogLevel::Info,"frame-rate","state=other");check(lines("[frame-rate]")==2,"another kind of line of the same component is kept");
+        logger.write(studio::LogLevel::Error,"session","broken");
+        const auto text=read(out/L"telemetry.log");check(lines("[frame-rate]")==21&&text.find("fps=19")<text.find("broken"),"an error brings back the counters before it");
+        logger.closeFile();
+    }
+    {
         {auto owned=std::make_unique<studio::Logger>();auto& logger=*owned;logger.setConsoleEnabled(false);logger.openFile((out/L"destructor.log").wstring());logger.startAsync();logger.write(studio::LogLevel::Info,"shutdown","DESTRUCTOR_MARKER");}
         check(read(out/L"destructor.log").find("DESTRUCTOR_MARKER")!=std::string::npos,"destructor drains and flushes queued output");
     }

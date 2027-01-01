@@ -230,6 +230,13 @@ QString localizeNrLabRecipeError(const std::string& raw) {
     if (sv == "Legacy Model Lab recipes require model A") return QmlPlayerBridge::tr("旧版配置仅支持模型 A（关闭性能优先模型）");
     return QString::fromUtf8(raw.data(), qsizetype(raw.size()));
 }
+// The first NR layer of a chain starts in the cinema look; the ones added on top stay neutral.
+int startingStyle(const engine::EffectChain& chain, uint32_t index) {
+    if (chain.nodes[index].nr.residualStack) return 0;
+    for (uint32_t i = 0; i < chain.nodeCount; ++i)
+        if (i != index && chain.nodes[i].type == engine::EffectType::NrEnhance && !chain.nodes[i].nr.residualStack) return 0;
+    return 1;
+}
 } // namespace
 
 QVariantList QmlPlayerBridge::nrModelLabAxes(int index, int expectedModel) const {
@@ -920,6 +927,7 @@ int QmlPlayerBridge::addEffect(const QString& type, bool residualStack) {
             if (info->type == engine::EffectType::NrEnhance) {
                 node.nr.runtime = previous.nrRuntime; node.nr.lowLatencyPairing = previous.lowLatency;
                 node.nr.residualStack = residualStack;
+                node.nr.model.style = startingStyle(c, uint32_t(index));
             }
             const uint32_t id = impl_->layout.nextId++; impl_->layout.ids[index] = id; impl_->layout.next[index] = 0;
             auto projected = std::make_unique<engine::EffectChain>();
@@ -1048,6 +1056,7 @@ int QmlPlayerBridge::addEffect(const QString& type, bool residualStack) {
     c.nodes[insertAt].viewX = 40.0f + float(insertAt % 4) * 260.0f;
     c.nodes[insertAt].viewY = 40.0f + float(insertAt / 4) * 200.0f;
     ++c.nodeCount;
+    if (wanted == engine::EffectType::NrEnhance) c.nodes[insertAt].nr.model.style = startingStyle(c, insertAt);
 
     const bool live=c.mode==engine::ChainMode::Node||wanted==engine::EffectType::NrEnhance||
         wanted==engine::EffectType::Color||wanted==engine::EffectType::VideoDenoise;
@@ -1112,6 +1121,7 @@ bool QmlPlayerBridge::resetNode(uint id) {
     node = engine::ChainNode{};
     node.type = before.type; node.enabled = before.enabled;
     node.viewX = before.viewX; node.viewY = before.viewY;
+    if (node.type == engine::EffectType::NrEnhance) node.nr.model.style = startingStyle(impl_->chain, uint32_t(index));
     if (node.type == engine::EffectType::FrameGeneration) {
         impl_->chain.fgMultiplier = 2; impl_->chain.fgStrictAdmission = false;
     }
@@ -1571,7 +1581,7 @@ bool QmlPlayerBridge::applyScenarioPreset(const QString& id) {
     s.nr = false; s.sr = false; s.multiplier = 1;
     s.videoHdr.enabled = false; s.color.enabled = false;
     s.videoDenoiseEnabled = false; s.antiAlias.enabled = false;
-    s.nrLayerCount = 0; s.nrHoldStrength = 0.0f; s.nrReuse = engine::NrReuseMode::Off;
+    s.nrLayerCount = 0; s.nrHoldStrength = 0.0f; // NR Boost stays: it does nothing without NR
     s.lowLatency = false; s.smartSr = false; s.dualSrEnabled = false;
     s.srTarget = pipeline::SrTarget::Uhd4K;
     if (bestSr) s.videoSrQuality = *bestSr;
@@ -1753,7 +1763,10 @@ bool QmlPlayerBridge::storePreset(const QString& name, int contentsMask, bool no
         entry.tuning = engine::PresetTuning::capture(settings());
     const bool ok = impl_->facade.savePreset(entry, replace);
     if (ok) emit presetsChanged();
-    else emit notice(tr("保存预设失败: %1").arg(uiText(impl_->facade.error())), true);
+    else {
+        studio::log::error("ui-preset", "save failed: " + uiText(impl_->facade.error()).toStdString());
+        emit notice(tr("保存预设失败: %1").arg(uiText(impl_->facade.error())), true);
+    }
     return ok;
 }
 
@@ -1802,7 +1815,7 @@ QVariantList QmlPlayerBridge::presetSaveParts() const {
     QStringList chainParts;
     for (uint32_t i = 0; i < impl_->chain.nodeCount; ++i)
         chainParts << uiText(engine::effectInfo(impl_->chain.nodes[i].type).label);
-    const bool tunedChain = s.vsrStrength != 100 || s.nisSharpness != 25 || s.nrReuse != engine::NrReuseMode::Off;
+    const bool tunedChain = s.vsrStrength != 100 || s.nisSharpness != 25 || int(s.nrReuse) > int(engine::NrReuseMode::Auto);
     add("chain", tr("效果链"),
         chainParts.isEmpty() ? (tunedChain ? tr("自定义") : tr("空")) : chainParts.join(QStringLiteral(" → ")),
         impl_->chain.nodeCount > 0 || tunedChain);

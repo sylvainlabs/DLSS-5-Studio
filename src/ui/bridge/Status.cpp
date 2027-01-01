@@ -3,6 +3,8 @@
 #include "studio/ui/RecordingFullscreenPolicy.h"
 #include "../QmlPlayerBridge_p.h"
 #include <unordered_map>
+#include "studio/diagnostics/GpuHog.h"
+#include "studio/diagnostics/StutterMonitor.h"
 
 namespace studio::ui {
 namespace {
@@ -488,6 +490,7 @@ QVariantMap QmlPlayerBridge::autoTuneSample() const {
             {"effectiveMultiplier", int(s.previewFgMultiplier)}, {"contentFps", s.contentFps},
             {"gpu", gpuUtilizationKnown() ? gpuUtilization() : -1.0}};
 }
+QString QmlPlayerBridge::gpuHog() const { const std::lock_guard lock(impl_->gpuHogMutex); return impl_->gpuHog; }
 double QmlPlayerBridge::gpuUtilization() const { return std::max(0.0, impl_->gpuUtil.load()); }
 bool QmlPlayerBridge::gpuUtilizationKnown() const { return impl_->gpuUtil.load() >= 0.0; }
 double QmlPlayerBridge::addedDelayMs() const {
@@ -514,6 +517,7 @@ void QmlPlayerBridge::startGpuSampler() {
     auto* impl = impl_.get();
     impl->gpuSampler = std::jthread([this, impl](std::stop_token stop) {
         bool luidsReported = false;
+        diagnostics::GpuHog hog; uint32_t hogPid = 0;
         PDH_HQUERY query = nullptr; PDH_HCOUNTER counter = nullptr;
         if (PdhOpenQueryW(nullptr, 0, &query) != ERROR_SUCCESS) return;
         if (PdhAddEnglishCounterW(query, L"\\GPU Engine(*)\\Utilization Percentage", 0, &counter) != ERROR_SUCCESS) {
@@ -551,6 +555,7 @@ void QmlPlayerBridge::startGpuSampler() {
                     }, Qt::QueuedConnection);
             }
             std::map<std::wstring, double> byEngine;
+            std::map<uint32_t, double> byProcess;
             // Instance names carry the adapter: pid_<n>_luid_0x<high>_0x<low>_phys_<p>_eng_<e>_engtype_<type>.
             // D2 (2.2.3 plan, issue #435): sum each engine node over the processes and take the
             // busiest node, as Task Manager does. Summing every node of one engine type (all
@@ -565,10 +570,23 @@ void QmlPlayerBridge::startGpuSampler() {
                 if (!luidKey.empty() && name.find(luidKey) == std::wstring::npos) continue;
                 const auto at = name.find(L"luid_");
                 byEngine[at == std::wstring::npos ? name : name.substr(at)] += items[i].FmtValue.doubleValue;
+                if (unsigned pid = 0; swscanf_s(name.c_str(), L"pid_%u_", &pid) == 1) byProcess[pid] = std::max(byProcess[pid], items[i].FmtValue.doubleValue);
             }
             double busiest = 0;
             for (const auto& [engine, value] : byEngine) busiest = std::max(busiest, value);
             impl->gpuUtil = std::clamp(busiest, 0.0, 100.0);
+            if (const uint32_t pid = hog.update(byProcess, GetCurrentProcessId(), diagnostics::stutterMonitor().gameProcess.load()); pid != hogPid) {
+                hogPid = pid;
+                QString name;
+                if (const HANDLE process = pid ? OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid) : nullptr) {
+                    wchar_t path[MAX_PATH * 2]; DWORD length = DWORD(std::size(path));
+                    if (QueryFullProcessImageNameW(process, 0, path, &length)) name = QFileInfo(QString::fromWCharArray(path, int(length))).completeBaseName();
+                    CloseHandle(process);
+                }
+                if (name.compare(QLatin1String("dwm"), Qt::CaseInsensitive) == 0) name.clear(); // the desktop itself
+                { const std::lock_guard lock(impl->gpuHogMutex); impl->gpuHog = name; }
+                studio::log::info("perf", name.isEmpty() ? std::string("no other program fills the graphics card") : std::format("another program fills the graphics card: {}", name.toStdString()));
+            }
             // Same sample for the engine's GPU overload guard (P0-1); no UI thread involved.
             impl->engine.reportGpuUtilization(impl->gpuUtil.load());
         }

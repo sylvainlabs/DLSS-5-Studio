@@ -5,6 +5,7 @@
 #include "studio/pipeline/HdrToneMap.h"
 #include "studio/sink/AudioGain.h"
 #include "studio/engine/BufferingGate.h"
+#include "studio/engine/FgTierGovernor.h"
 #include "studio/engine/PlaybackRate.h"
 #include "studio/engine/PreviewFrameReadiness.h"
 #include "studio/engine/FgCompatibilityProbe.h"
@@ -43,6 +44,7 @@
 #include "studio/engine/DisplayFgBudget.h"
 #include "studio/engine/AdaptiveFgMultiplier.h"
 #include "studio/engine/ScreenCadence.h"
+#include "studio/engine/CaptureRelief.h"
 #include "studio/engine/FramePacingRepair.h"
 #include "studio/source/MediaFileSource.h"
 #include "studio/source/CaptureCardSource.h"
@@ -2213,7 +2215,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
             const bool dedupKeepOverlays=GetEnvironmentVariableW(L"STUDIO_TEST_DEDUP_KEEP_OVERLAYS",nullptr,0)>0;
             // Frame pacing repair (FramePacingRepair.h, from PushFPS): even times for the kept
             // frames of a locked game whose frames the console shows unevenly.
-            FramePacingRepair pacingRepair;ScreenCadence screenCadence;bool screenRunsAt60=false;int64_t pacingLastPts=0;bool pacingHaveLast=false;int64_t nextPacingLog=0;
+            FramePacingRepair pacingRepair;ScreenCadence screenCadence;bool screenRunsAt60=false;CaptureRelief captureRelief;GameHalfRate gameHalfRate;bool screenHalved=false;uint64_t captureReliefRevision=0;int64_t pacingLastPts=0;bool pacingHaveLast=false;int64_t nextPacingLog=0;
             ContentDedup::Stats dedupLogged{};
             static const bool legacyCadence=GetEnvironmentVariableW(L"STUDIO_TEST_CONTENT_DEDUP_LEGACY",nullptr,0)>0;
             const auto dedupContent=[](ContentRate content){return content!=ContentRate::Transport&&!isCaptureHalfRate(content);};
@@ -2268,6 +2270,12 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
             // B4/B5 (2.2.3 plan): the full tier is judged on the fastest beat of the last
             // minute, and the FG phase allowance switches with hysteresis.
             RecentShortestInterval recentNominal;
+            // Live 3X and above: which multiplier the last seconds can hold (FgTierGovernor.h).
+            // fgTierCeiling is the multiplier the governor started from; 0 = not in charge.
+            // STUDIO_TEST_PAIR_TIER=1: each pair decides for itself as before, for A/B.
+            FgTierGovernor fgTier;unsigned fgTierCeiling=0,lastFgTierCeiling=0;
+            FgTierGovernor groupLoad;bool groupLoadSeen=false; // the same measurements, at any multiplier, for NR reuse Auto
+            static const bool fgTierPerPair=GetEnvironmentVariableW(L"STUDIO_TEST_PAIR_TIER",nullptr,0)>0;
             PhaseAllowanceHysteresis phaseHysteresis;
             CapturePairBudgetClock pairBudgetClock;
             CompositorCadence compositorCadence;
@@ -2594,6 +2602,14 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                         auto& cost=batch.fgMixedFallback?vfgMixedFgMs:(batch.fgFast?vfgFastFgMs:vfgChosenFgMs);const double ms=*watch.fgExecutionMs;
                         cost=cost>0&&ms>=cost?cost+.1*(ms-cost):ms;
                         if(!batch.fgFast&&!batch.fgMixedFallback){vfgChosenAt=host100ns();++vfgChosenPairs;}
+                    }
+                    if(isCapture&&options.fg&&currentCost&&watch.gpuExecutionMs&&!batch.historyReset&&!batch.fgRecovery&&!costSettling&&!batch.fgFast&&!batch.fgMixedFallback&&!watch.smoothPromoted3x){
+                        const double fgMs=batch.fgEvaluated?watch.fgExecutionMs.value_or(-1):0.0;
+                        if(fgMs>=0){
+                            const double baseMs=std::max(0.0,*watch.gpuExecutionMs-fgMs)+livePresentGpu.p95();const auto at=host100ns();
+                            if(fgTierCeiling)fgTier.observe(at,baseMs,fgMs,batch.fgEvaluated);
+                            groupLoad.observe(at,baseMs,fgMs,batch.fgEvaluated);
+                        }
                     }
                     if(vfgCostSettling.holdUntil()!=vfgHeldUntil)studio::log::info("fg-probe",std::format("backend={} revision={} retryInMs={} (FG probe stayed over budget; backoff 2/4/8 s)",frameGenerationBackendName(options.settings.frameGenerationBackend),options.settings.revision,(vfgCostSettling.holdUntil()-host100ns())/10000));
                     if(currentCost){
@@ -4344,9 +4360,10 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     }
                     if(reset)autoNrControl.discardObservations(now);
                     const auto timing=frameFlow->snapshot(now,false).enhancementProcessing;
-                    const bool nrBudgetHalf=isCapture&&isCaptureHalfRate(options.settings.content)&&CaptureHalfRate::supported(activeSource->info().averageFps);
+                    const bool nrBudgetHalf=isCapture&&(!isScreen||(screenRunsAt60&&options.fg))&&isCaptureHalfRate(options.settings.content)&&CaptureHalfRate::supported(activeSource->info().averageFps);
                     const bool nrBudgetDedup=isCapture&&!isImage&&!legacyCadence&&dedupContent(options.settings.content);
-                    const double effectiveNrFps=nrBudgetDedup&&contentDedup.contentFps()>0.01?contentDedup.contentFps():
+                    const double gameFps=isScreen&&screenCadence.knownFps()>0?screenCadence.knownFps()*(screenHalved?0.5:1.0):0;
+                    const double effectiveNrFps=gameFps>0?gameFps:nrBudgetDedup&&contentDedup.contentFps()>0.01?contentDedup.contentFps():
                         activeSource->info().averageFps*(nrBudgetHalf?0.5:1.0)*playbackRate;
                     const double budget=std::isfinite(effectiveNrFps)&&effectiveNrFps>0?800.0/effectiveNrFps:0;
                     const auto next=autoNrControl.observe(now,timing.p95,timing.samples,budget);
@@ -4382,7 +4399,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                 if(graph->nrReuseAutomatic()&&frameFlow&&!transaction&&!paused_){
                     const auto now=host100ns();
                     if(nrReuseRevision!=options.settings.revision||nrReuseControl.level()!=graph->nrReuseLevel()){
-                        nrReuseControl.reset(now,graph->nrReuseLevel());nrReuseRevision=options.settings.revision;
+                        nrReuseControl.reset(now,graph->nrReuseLevel());nrReuseRevision=options.settings.revision;groupLoad.reset();groupLoadSeen=false;
                     }
                     if(reset)nrReuseControl.discardObservations(now);
                     const auto flow=frameFlow->snapshot(now,false);
@@ -4393,19 +4410,33 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                         // source frame; the P95 is the cost of one inference.
                         if(a.samples&&a.p95&&std::isfinite(*a.p95))nrMs=nrMs.value_or(0)+*a.p95;
                     }
-                    const bool reuseBudgetHalf=isCapture&&isCaptureHalfRate(options.settings.content)&&CaptureHalfRate::supported(activeSource->info().averageFps);
+                    const bool reuseBudgetHalf=isCapture&&(!isScreen||(screenRunsAt60&&options.fg))&&isCaptureHalfRate(options.settings.content)&&CaptureHalfRate::supported(activeSource->info().averageFps);
                     const bool reuseBudgetDedup=isCapture&&!isImage&&!legacyCadence&&dedupContent(options.settings.content);
-                    const double effectiveReuseFps=reuseBudgetDedup&&contentDedup.contentFps()>0.01?contentDedup.contentFps():
+                    // The game's own pace. The source's nominal rate is the display's when the capture follows
+                    // it: a 30 FPS game on a 165 Hz screen got 6 ms a picture, and always the strongest reuse.
+                    const double gameFps=isScreen&&screenCadence.knownFps()>0?screenCadence.knownFps()*(screenHalved?0.5:1.0):0;
+                    const double effectiveReuseFps=gameFps>0?gameFps:reuseBudgetDedup&&contentDedup.contentFps()>0.01?contentDedup.contentFps():
                         activeSource->info().averageFps*(reuseBudgetHalf?0.5:1.0)*playbackRate;
                     const double budget=std::isfinite(effectiveReuseFps)&&effectiveReuseFps>0?800.0/effectiveReuseFps:0;
                     const auto& timing=flow.enhancementProcessing;
-                    if(const auto next=nrReuseControl.observe(now,timing.mean,timing.samples,nrMs,budget)){
-                        graph->setNrReuseLevel(*next);
-                        studio::log::info("nr-reuse",std::format("auto level={} framesPerReuse={} meanMs={:.3f} nrMs={:.3f} budgetMs={:.3f} samples={}",
-                            *next,pipeline::NrReuseScheduler::framesPerReuse(*next),timing.mean.value_or(0),nrMs.value_or(0),budget,timing.samples));
+                    // With frame generation: the whole group at the chosen multiplier against the user's threshold.
+                    groupLoad.setAveraged(graph->nrReuseLevel()>0);
+                    const double groupMs=options.fg&&isCapture?groupLoad.usualCost(now,fgTierCeiling?fgTierCeiling:lastPreviewFgMultiplier):-1;
+                    groupLoadSeen|=groupMs>0;
+                    const auto keepNow=fgKeepPolicy();
+                    const double groupThreshold=keepNow.upstream()?0.9:keepNow.typicalLimit;
+                    const double groupBudget=(fgTierCeiling&&fgTier.beatMs()>0?fgTier.beatMs():budget/0.8)*groupThreshold;
+                    if(groupMs>0&&nrReuseControl.canRelieve(groupMs,nrMs.value_or(0),groupBudget))fgTier.hold(now+5000000);
+                    const auto next=groupLoadSeen?
+                        nrReuseControl.observe(now,groupMs>0?std::optional(groupMs):std::nullopt,groupMs>0?timing.samples:0,nrMs,groupBudget,AutoNrReuseController::kGroupLowerFit,AutoNrReuseController::groupEarlyFit(groupThreshold)):
+                        nrReuseControl.observe(now,timing.mean,timing.samples,nrMs,budget);
+                    if(next){
+                        graph->setNrReuseLevel(*next);fgTier.hold(now+15000000);
+                        studio::log::info("nr-reuse",std::format("auto level={} framesPerReuse={} meanMs={:.3f} nrMs={:.3f} budgetMs={:.3f} samples={} groupMs={:.2f} groupBudgetMs={:.2f}",
+                            *next,pipeline::NrReuseScheduler::framesPerReuse(*next),timing.mean.value_or(0),nrMs.value_or(0),budget,timing.samples,groupMs,groupBudget));
                     }else if(now>=nrReuseLogAt){
-                        studio::log::info("nr-reuse",std::format("auto observe level={} meanMs={:.3f} nrMs={:.3f} budgetMs={:.3f} samples={} reused={}",
-                            graph->nrReuseLevel(),timing.mean.value_or(0),nrMs.value_or(0),budget,timing.samples,graph->metrics().nrReuseFrames));
+                        studio::log::info("nr-reuse",std::format("auto observe level={} meanMs={:.3f} nrMs={:.3f} budgetMs={:.3f} samples={} reused={} groupMs={:.2f} groupBudgetMs={:.2f}",
+                            graph->nrReuseLevel(),timing.mean.value_or(0),nrMs.value_or(0),budget,timing.samples,graph->metrics().nrReuseFrames,groupMs,groupBudget));
                         nrReuseLogAt=now+100000000;
                     }
                 }
@@ -4432,11 +4463,18 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                         if(physicalCapture&&captureSource.videoFallbackNeeded())break;
                         if(paused_&&cachedFrame){frame=cachedFrame;pkt=cachedPacket;rs=source::SourceReadStatus::Frame;break;}
                         const auto idleStart=Clock::now();
+                        if(isScreen)screenSource.requestPicture();
                         advanceLive();publishWaitingProgress();waitLive(true);rs=readSource(pkt,&frame);
                         loopTrace.excludeIdle(Clock::now()-idleStart);
                     }
                     if(stop_)break;
-                    if(rs==source::SourceReadStatus::Waiting){if(isScreen){std::lock_guard lock(mutex_);snapshot_.sourceNotice=screenSource.status();}const auto idleStart=Clock::now();advanceLive();publishWaitingProgress();waitLive(true);loopTrace.excludeIdle(Clock::now()-idleStart);continue;}
+                    if(rs==source::SourceReadStatus::Waiting){if(isScreen&&!paused_){
+                            // The start of the enhancement and new settings go on with the next picture.
+                            bool awaited=captureStarting||retiredCapturePreview||capturePreparation.pending();
+                            if(!awaited){std::lock_guard lock(mutex_);awaited=snapshot_.applying;}
+                            if(awaited)screenSource.requestPicture();
+                        }
+                        if(isScreen){std::lock_guard lock(mutex_);snapshot_.sourceNotice=screenSource.status();}const auto idleStart=Clock::now();advanceLive();publishWaitingProgress();waitLive(true);loopTrace.excludeIdle(Clock::now()-idleStart);continue;}
                     if(rs==source::SourceReadStatus::Eos){
                         fileInputEnded=true;
                         while(liveScheduler&&liveScheduler->occupancy()&&!stop_&&(!paused_||seekPreviewPending)&&!liveScheduler->failed()){const auto idleStart=Clock::now();advanceLive();if(liveScheduler->occupancy())waitLive();loopTrace.excludeIdle(Clock::now()-idleStart);}
@@ -4761,16 +4799,31 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                 const bool halfRateRequested=isCaptureHalfRate(contentRate);
                 // A window delivers only the program's own pictures, whatever the limit says: a 30 FPS
                 // game under a 60 limit already is at 30, and halving it again left 15.
-                if(isScreen&&!isImage&&!rereadCached&&!pkt.pts.isUnknown())screenCadence.push(pkt.pts.to100ns());
+                if(isScreen&&!isImage&&!rereadCached&&!pkt.pts.isUnknown())screenCadence.push(pkt.pts.to100ns(),pkt.missedBefore);
                 if(isCapture&&!isImage&&!rereadCached&&!pkt.pts.isUnknown())diagnostics::stutterMonitor().game(pkt.pts.to100ns(),host100ns());
-                if(isScreen)screenRunsAt60=screenCadence.fps()>=(screenRunsAt60?42.0:50.0);
-                const bool halfRate=isCapture&&halfRateRequested&&CaptureHalfRate::supported(activeSource->info().averageFps)&&(!isScreen||screenRunsAt60);
+                // Halving only serves generation; without it a 60 FPS window was shown at 30.
+                if(isScreen)screenRunsAt60=screenCadence.fps()>=(screenRunsAt60?48.0:55.0);
+                if(isScreen&&!isImage&&!rereadCached){
+                    if(captureReliefRevision!=options.settings.revision||!options.fg){captureRelief.changed(host100ns(),options.fg);captureReliefRevision=options.settings.revision;}
+                    else{
+                        const bool relieved=captureRelief.active();
+                        if(captureRelief.observe(pkt.missedBefore,host100ns(),liveStats.readyP95)!=relieved)
+                            studio::log::info("capture-relief",std::format("active={} revision={} gameFps={:.2f} readyP95Ms={:.2f} (every second picture of a 60 FPS game while the GPU cannot take them all)",
+                                !relieved,options.settings.revision,screenCadence.fps(),liveStats.readyP95));
+                    }
+                }
+                const bool halfRate=isCapture&&(halfRateRequested||(isScreen&&captureRelief.active()))&&
+                    // A window that follows a fast display has no 60 Hz signal: halved on the game's own rate.
+                    (CaptureHalfRate::supported(activeSource->info().averageFps)||(isScreen&&captureRelief.active()&&activeSource->info().averageFps>61))&&(!isScreen||(screenRunsAt60&&options.fg));
+                const bool halfOfGame=halfRate&&!CaptureHalfRate::supported(activeSource->info().averageFps);
+                if(!rereadCached)screenHalved=isScreen&&halfRate;
+                if(!halfOfGame)gameHalfRate.reset();
                 const bool skipHalfRateRepeats=contentRate==ContentRate::Capture60To30;
                 const auto halfRateMode=!halfRateRequested?"off":skipHalfRateRepeats?"compatible":"original";
                 if(halfRate&&captureSampler.setSkipRepeats(skipHalfRateRepeats))
                     studio::log::info("capture-rate",std::format("revision={} mode={} samplerReset=1",
                         options.settings.revision,halfRateMode));
-                const bool dedupActive=isCapture&&!isImage&&!legacyCadence&&dedupContent(options.settings.content)&&
+                const bool dedupActive=isCapture&&!isImage&&!legacyCadence&&!halfRate&&dedupContent(options.settings.content)&&
                     // The automatic repeat analysis has nothing to work on there, and running it
                     // blind switched off the evening of the picture times: 3 times the judder.
                     !(screenPicturesOnGpu&&contentRate==ContentRate::Auto);
@@ -4860,6 +4913,13 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     pacingLastPts=contentPts;pacingHaveLast=true;
                     pkt.pts={contentPts,10000000};
                     if(contentInterval>0)pkt.duration={contentInterval,10000000};
+                }else if(halfOfGame&&!rereadCached){
+                    const auto period=int64_t(1e7/screenCadence.fps()); // screenRunsAt60: measured
+                    if(!pkt.pts.isUnknown()&&!gameHalfRate.accept(pkt.pts.to100ns(),period)){
+                        traceSourceSkip(pkt,"CaptureHalfRate",options.settings.revision);
+                        std::lock_guard lock(mutex_);++snapshot_.captureRateSkipped;continue;
+                    }
+                    pkt.duration={period*2,10000000};
                 }else if(halfRate&&!rereadCached){
                     const auto interval=capturePeriod;
                     const auto* upload=pipeline::captureUploadFrame(frame);
@@ -5115,7 +5175,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                 // back to the measured/nominal stream rate instead of staying 0.0 forever.
                 // (Fix ported from PushFPS 9d4e61a2.)
                 const double fallbackContentFps=[&]{
-                    if(isScreen&&screenCadence.fps()>0)return screenCadence.fps()*(halfRate?0.5:1.0);
+                    if(isScreen&&screenCadence.knownFps()>0)return screenCadence.knownFps()*(halfRate?0.5:1.0);
                     const double avg=activeSource->info().averageFps;
                     if(std::isfinite(avg)&&avg>0.01)return avg*(halfRate?0.5:1.0);
                     if(!pkt.duration.isUnknown()&&pkt.duration.num>0&&pkt.duration.den>0){
@@ -5168,6 +5228,29 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                         previewFgMultiplier=std::clamp(needed,2u,options.fgMultiplier);
                     }
                 }
+                {
+                    const unsigned ceiling=previewFgMultiplier;
+                    const auto keep=fgKeepPolicy();
+                    const bool governed=!fgTierPerPair&&!legacyLivePacing&&isCapture&&!isImage&&options.fg&&ceiling>=3&&!keep.upstream()&&
+                        !presentSinkFrameGeneration(options.settings.frameGenerationBackend)&&!(graph&&graph->vfgFastReady());
+                    if(!governed||fgCostReset)fgTier.reset();
+                    fgTierCeiling=governed?ceiling:0;
+                    const auto beat=fullTierInterval(lastNominalPhaseInterval100ns);
+                    if(governed&&beat>0){
+                        fgTier.setAveraged(graph&&graph->nrReuseActive()&&graph->nrReuseLevel()>0);
+                        const unsigned before=fgTier.tier();
+                        previewFgMultiplier=fgTier.update(host100ns(),ceiling,double(beat)/10000.0,options.settings.frameGenerationBackend,keep);
+                        if(before>=2&&previewFgMultiplier!=before&&ceiling==lastFgTierCeiling){
+                            const double factor=fgTier.ratio(before,previewFgMultiplier);
+                            fgBudget.scaleFgCost(factor);vfgChosenFgMs*=factor;
+                            lastPreviewFgMultiplier=previewFgMultiplier;
+                            nrReuseControl.hold(host100ns()+30000000);
+                            studio::log::info("fg-tier",std::format("revision={} {}X -> {}X ceiling={}X budgetMs={:.2f} usualMs={:.2f} p90Ms={:.2f} (judged over the last seconds; the two costs are those of the last step down)",
+                                options.settings.revision,before,previewFgMultiplier,ceiling,double(beat)/10000.0,fgTier.reasonUsualMs(),fgTier.reasonHighMs()));
+                        }
+                    }
+                    lastFgTierCeiling=fgTierCeiling;
+                }
                 if(previewFgMultiplier!=lastPreviewFgMultiplier){
                     lastPreviewFgMultiplier=previewFgMultiplier;
                     pairBudgetClock.reset();
@@ -5214,7 +5297,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                 // adaptive 120 FPS target counted a 30 FPS game as 60 and refused its frames.
                 const bool measuredCadence=isScreen&&(!dedupActive||dedupBlindSource);
                 if(isScreen&&!rereadCached){
-                    if(historyReset)compositorCadence.reset();
+                    if(historyReset)compositorCadence.restart();
                     else compositorCadence.observe(lastProcessedPtsMs,pts,gapCandidate);
                 }
                 const auto liveInterval=cardTiming?
@@ -5238,7 +5321,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     options.settings.content==ContentRate::Capture60To30&&
                     options.fg&&options.settings.fgSmooth&&
                     options.settings.frameGenerationBackend==FrameGenerationBackend::Vfg&&
-                    previewFgMultiplier==2u&&
+                    previewFgMultiplier==2u&&!fgTierCeiling&&
                     !presentSinkFrameGeneration(options.settings.frameGenerationBackend);
                 const bool smoothPromoted3x=fgSmoothSession&&stretchedPair&&
                     !historyReset&&!gapCandidate&&dedupHoldInterval100ns==0&&!rereadCached&&
@@ -5279,7 +5362,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                 std::optional<PresentationScheduler> precedingHalfRatePair;
                 if(halfRatePhaseMoved&&std::abs(liveInterval-capturePeriod)<=capturePeriod/4&&
                    !skipHalfRateRepeats&&cardTiming&&marginPair&&smoothTransportAnchor&&
-                   !historyReset&&!gapCandidate&&!transaction&&previewFgMultiplier==2&&
+                   !historyReset&&!gapCandidate&&!transaction&&previewFgMultiplier==2&&!fgTierCeiling&&
                    presentationEffective.outputRate!=OutputRateMode::Custom&&
                    options.settings.frameGenerationBackend==FrameGenerationBackend::Vfg)
                     precedingHalfRatePair=liveTimeline;
@@ -5470,7 +5553,8 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                         // the whole session. Keep 2.2.2's per-pair admission there; the whole-tier
                         // sustainability gate and the full-tier cooldown only choose between 3X/4X
                         // and a reduced 2X. Never let 2X rejections pollute fullTierBackoffShift (#496).
-                        const bool lowerTier=previewFgMultiplier>=3;
+                        // Not while the governor has already chosen a multiplier that holds.
+                        const bool lowerTier=previewFgMultiplier>=3&&!fgTierCeiling;
                         const auto keep=fgKeepPolicy();
                         if(lowerTier&&(fullTierProbeDisabled||fullTierBackoffShift>0)&&fullTierDisabledAtNomMs>0.0&&nomMs>fullTierDisabledAtNomMs*1.15){
                             const double prevNomMs=fullTierDisabledAtNomMs;
@@ -5490,7 +5574,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                         }
                         const bool fullTierCooling=lowerTier&&!warmingHistory&&!historyReset&&(now<fullTierCooldownUntil||fullTierProbeDisabled);
                         fgGroupBudgetMs=smoothPromoted3x?double(std::max<int64_t>(1,liveInterval))/10000.0:fullTierNomMs;
-                        fgReduceAtMs=!lowerTier?-1:smoothPromoted3x?double(std::max<int64_t>(1,liveInterval))/10000.0*1.04-blit:keep.reduceAtMs(fullTierNomMs,presentP95);
+                        fgReduceAtMs=!lowerTier&&!fgTierCeiling?-1:smoothPromoted3x?double(std::max<int64_t>(1,liveInterval))/10000.0*1.04-blit:keep.reduceAtMs(fullTierNomMs,presentP95);
                         const bool sustainable=!lowerTier||warmingHistory||fgBudget.sustainableForInterval(now,fullTierInterval(nominalPhaseInterval),presentP95,captureQueuedGpuMs,keep);
                         if(!sustainable&&now>=nextFgBudgetLog){
                             nextFgBudgetLog=now+10000000;
@@ -6124,7 +6208,8 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     // explanation. Actual output is recorded by the presenter below.
                     const auto stepNow=host100ns();
                     const bool skipped=!smoothFallback2x&&((out.fgSkippedBeforeEval>0&&!excusedCaptureSkip)||out.fgBudgetSeed);
-                    const bool budgetStepped=!smoothFallback2x&&(skipped||out.fgFastForBudget||out.fgReduced);
+                    const bool tierStepped=fgTierCeiling>previewFgMultiplier;
+                    const bool budgetStepped=!smoothFallback2x&&(skipped||tierStepped||out.fgFastForBudget||out.fgReduced);
                     const bool modelStepped=(!smoothFallback2x&&out.fgMixedFallback)||out.fgFast;
                     if(budgetStepped||modelStepped){
                         fgFullPairsStreak=0;
@@ -7320,6 +7405,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     snapshot_.smartSrActive=graph->smartSrDetecting();snapshot_.smartSrSettled=graph->smartSrSettled();
                     snapshot_.smartSrWidth=smartExtent.width;snapshot_.smartSrHeight=smartExtent.height;snapshot_.smartSrBlocked=graph->smartSrBlocked();
                     snapshot_.nrAutoStatus=nrAutoStatus;
+                    snapshot_.captureRelief=screenHalved&&captureRelief.active();
                     snapshot_.nrReuseActive=graph->nrReuseActive();snapshot_.nrReuseAutomatic=graph->nrReuseAutomatic();
                     snapshot_.nrReuseLevel=graph->nrReuseActive()?graph->nrReuseLevel():0;
                     snapshot_.nrReuseFrames=graphStats.nrReuseFrames;snapshot_.nrReuseUnavailable=graph->nrReuseUnavailable();
@@ -7379,7 +7465,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     studio::log::info("frame-rate",std::format("revision={} gpuCompletedFps={:.2f} completedReal={} capture60To30={} rateSkipped={} presentSubmitFps={:.2f} windowMs=1000 vramMiB={} budgetMiB={} (not scanout FPS)",options.settings.revision,rates.fps,rates.processedCompleted,rates.captureHalfRate,rates.captureRateSkipped,rates.submissionFps.value_or(0),vramUsage>>20,vramBudget>>20));
                     if(isCapture&&dedupContent(options.settings.content)&&!legacyCadence){
                         const auto& st=contentDedup.stats();
-                        studio::log::info("content-dedup",std::format("revision={} mode={} observed={} kept={} repeats={} overlays={} held={} blind={} regular={} irregular={} contentFps={:.2f} maxShiftMs={:.2f} repeatMaxDiff={} repeatMaxOver={} newMinOver={} band={} (per second; a repeat has at most about 5 per million components of the whole picture beyond the band of the last new one, dropped before GPU work; overlays = off-beat small changes folded into the next game frame while FG is on; kept frames carry content timestamps)",
+                        if(st.observed!=dedupLogged.observed)studio::log::info("content-dedup",std::format("revision={} mode={} observed={} kept={} repeats={} overlays={} held={} blind={} regular={} irregular={} contentFps={:.2f} maxShiftMs={:.2f} repeatMaxDiff={} repeatMaxOver={} newMinOver={} band={} (per second; a repeat has at most about 5 per million components of the whole picture beyond the band of the last new one, dropped before GPU work; overlays = off-beat small changes folded into the next game frame while FG is on; kept frames carry content timestamps)",
                             options.settings.revision,int(options.settings.content),st.observed-dedupLogged.observed,st.kept-dedupLogged.kept,st.repeats-dedupLogged.repeats,st.overlays-dedupLogged.overlays,st.held-dedupLogged.held,st.blind-dedupLogged.blind,
                             st.regular-dedupLogged.regular,st.irregular-dedupLogged.irregular,contentDedup.contentFps(),st.maxShiftMs,dedupRepeatMax8,dedupRepeatMaxOver,dedupNewMinOver==UINT64_MAX?0:dedupNewMinOver,pipeline::PictureReference::kBand8));
                         dedupLogged=st;dedupRepeatMax8=0;dedupRepeatMaxOver=0;dedupNewMinOver=UINT64_MAX;

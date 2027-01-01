@@ -428,8 +428,17 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
             restoreHold("nrHoldStrength", s.nrHoldStrength);
             restoreHold("nrHoldTolerance", s.nrHoldTolerance);
         }
-        if (p.contains(QStringLiteral("nrReuse"))) {
-            const int value = p.value(QStringLiteral("nrReuse")).toInt();
+        {
+            // NR Boost is automatic by default since 1.0.1. Before, applying any preset stored
+            // "off" here, so an old 0 says nothing about what the user wanted: read once as unset.
+            const QString key = QStringLiteral("nrReuse"), seen = QStringLiteral("nrBoostDefault");
+            if (!p.contains(key) || (!p.value(seen).toBool() && p.value(key).toInt() == 0))
+                impl_->prefs[key] = int(engine::NrReuseMode::Auto);
+            if (!p.value(seen).toBool()) {
+                impl_->prefs[seen] = true;
+                if (!impl_->savePrefs()) studio::log::warn("ui-prefs", "NR Boost default not saved");
+            }
+            const int value = impl_->prefs.value(key).toInt();
             const auto mode = static_cast<engine::NrReuseMode>(value);
             if (value >= 0 && engine::validNrReuseMode(mode) && s.nrReuse != mode) { s.nrReuse = mode; changed = true; }
         }
@@ -471,17 +480,26 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
             impl_->prefs[QStringLiteral("shippedPreset120")] = impl_->facade.presets().importFile(lighter, name);
             impl_->savePrefs();
         }
-        // Four strengths of one look, each with an automatic 60 fps. Offered once, never the default.
-        if (!impl_->prefs.contains(QStringLiteral("shippedPresets60"))) {
+        // A film look, natural on faces and one light pass only; then a discreet one. Those named auto 60 keep
+        // the picture at 60 fps by themselves. Offered once per set, never the default.
+        const auto offer = [&](const QString& key, std::initializer_list<std::pair<const wchar_t*, int>> files) {
+            if (impl_->prefs.contains(key)) return;
             auto pacing = impl_->prefs.value(QStringLiteral("presetPacing")).toMap();
             int added = 0;
-            for (const wchar_t* file : {L"leger-60.vpreset", L"modere-60.vpreset", L"exagere-60.vpreset", L"extreme-60.vpreset"}) {
+            for (const auto& [file, fps] : files) {
                 std::wstring name;
                 if (std::error_code missing; !std::filesystem::exists(shipped.parent_path() / file, missing)) continue;
-                if (impl_->facade.presets().importFile(shipped.parent_path() / file, name)) { pacing[utf8Of(name)] = 60; ++added; }
+                if (!impl_->facade.presets().importFile(shipped.parent_path() / file, name)) continue;
+                if (fps) pacing[utf8Of(name)] = fps;
+                ++added;
             }
-            if (added) { impl_->prefs[QStringLiteral("shippedPresets60")] = added; impl_->prefs[QStringLiteral("presetPacing")] = pacing; impl_->savePrefs(); }
-        }
+            if (added) { impl_->prefs[key] = added; impl_->prefs[QStringLiteral("presetPacing")] = pacing; impl_->savePrefs(); }
+        };
+        offer(QStringLiteral("shippedCinema"), {{L"cinema-60.vpreset", 60}, {L"cinema-120.vpreset", 0}, {L"cinema-contraste-60.vpreset", 60}});
+        // For a game too heavy in 4K: it runs in 1440p, NR works on that and NIS enlarges last, for
+        // next to nothing. On a picture that is already 4K the enlargement stays out of the way.
+        offer(QStringLiteral("shippedHeavyGame"), {{L"gourmand-1440-4k.vpreset", 60}});
+        offer(QStringLiteral("shippedPresets60"), {{L"leger-60.vpreset", 60}});
         // The same look for bright and for dark scenes: what the presets mode of the adaptive light starts with.
         if (!impl_->prefs.contains(QStringLiteral("shippedScenes"))) {
             auto light = impl_->prefs.value(QStringLiteral("dayNight")).toMap();
@@ -898,6 +916,7 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
                 prevSnap.audioTracks.size() != s.audioTracks.size() || prevSnap.selectedAudioTrack != s.selectedAudioTrack ||
                 prevSnap.nrActive != s.nrActive || prevSnap.srActive != s.srActive || prevSnap.fgActive != s.fgActive ||
                 prevSnap.nrAutoActive != s.nrAutoActive || prevSnap.nrAutoPercent != s.nrAutoPercent || prevSnap.nrAutoStatus != s.nrAutoStatus ||
+                prevSnap.captureRelief != s.captureRelief ||
                 prevSnap.nrReuseActive != s.nrReuseActive || prevSnap.nrReuseLevel != s.nrReuseLevel || prevSnap.nrReuseUnavailable != s.nrReuseUnavailable ||
                 prevSnap.videoHdrActive != s.videoHdrActive || prevSnap.captureRecovering != s.captureRecovering ||
                 prevSnap.captureHalfRate != s.captureHalfRate || prevSnap.captureHalfRateSuggested != s.captureHalfRateSuggested ||

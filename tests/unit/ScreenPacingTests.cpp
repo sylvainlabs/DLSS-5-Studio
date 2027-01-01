@@ -1,6 +1,7 @@
 // A window capture on a 165 Hz desktop: the limit and the evened-out times.
 #include "studio/engine/FramePacingRepair.h"
 #include "studio/engine/ScreenCadence.h"
+#include "studio/engine/CaptureRelief.h"
 #include "studio/source/CaptureLimit.h"
 #include <cmath>
 #include <cstdio>
@@ -49,6 +50,58 @@ int main() {
         check(std::abs(cadence.fps() - fps) < fps * 0.02, "the real rate is measured");
         bool rising = true; for (size_t i = 1; i < out.size(); ++i) rising = rising && out[i] > out[i - 1];
         check(rising, "times stay in order");
+    }
+    for (const double fps : {60.0, 48.0, 72.0}) { // Delivered every second refresh of a 165 Hz display.
+        const int64_t step = int64_t(2e7 / 165); std::vector<int64_t> in, out;
+        for (int i = 1; i < 400; ++i) in.push_back((int64_t(i * 1e7 / fps) + step - 1) / step * step);
+        engine::ScreenCadence cadence; engine::FramePacingRepair repair;
+        for (auto t : in) { cadence.push(t); out.push_back(repair.apply(t, t, cadence.transport(), false).pts); }
+        std::printf("%.0f FPS at 165 Hz: spread %.2f -> %.2f ms, measured %.2f\n", fps, spreadMs(in, 100), spreadMs(out, 100), cadence.fps());
+        check(std::abs(cadence.fps() - fps) < fps * 0.06, "the rate is right on a fast display");
+        check(spreadMs(out, 100) < spreadMs(in, 100) * 0.5, "and the pictures are evened out");
+    }
+    for (double rate : {60.0, 76.0, 100.0}) { // half of the game's pictures, on a 165 Hz display
+        engine::GameHalfRate half; const int64_t period = int64_t(1e7 / rate); int kept = 0; int64_t last = 0, longest = 0, shortest = INT64_MAX;
+        for (int i = 1; i <= 600; ++i) {
+            const int64_t pts = int64_t(std::ceil(i * 165.0 / rate) * 1e7 / 165.0);
+            if (!half.accept(pts, period)) continue;
+            if (last) { longest = std::max(longest, pts - last); shortest = std::min(shortest, pts - last); }
+            last = pts; ++kept;
+        }
+        std::printf("half of %.0f FPS: kept %d of 600, %.1f to %.1f ms\n", rate, kept, shortest / 1e4, longest / 1e4);
+        check(kept >= 295 && kept <= 305, "every second picture of the game is kept");
+        check(longest <= period * 2 + 65000 && shortest >= period * 2 - 65000, "and they are evenly spaced");
+    }
+    {   // pictures lost on the way: the next one is taken at once
+        engine::GameHalfRate half; half.accept(1000000, 166667);
+        check(!half.accept(1166667, 166667) && half.accept(1500000, 166667) && !half.accept(1666667, 166667), "a lost picture restarts the steps");
+        check(half.accept(9000000, 166667), "and so does a break");
+    }
+    { // The relief for a 60 FPS game: on when pictures keep getting lost, off again only with room to spare.
+        engine::CaptureRelief relief; int64_t now = 0; auto run = [&](int pictures, unsigned every, double ready) {
+            for (int i = 1; i <= pictures; ++i) { now += 166667; relief.observe(every && i % every == 0 ? 1 : 0, now, ready); } };
+        run(600, 0, 6); check(!relief.active(), "no relief when every picture is taken");
+        run(60, 2, 18); run(200, 0, 6); check(!relief.active(), "a short load does not start it");
+        run(200, 2, 18); check(relief.active(), "lost pictures start it");
+        run(3000, 0, 18); check(relief.active(), "it stays while enhancing takes too long");
+        run(200, 0, 6); check(!relief.active(), "it ends when there is room");
+        run(200, 2, 18); check(relief.active(), "it starts again"); run(1000, 0, 6); check(relief.active(), "and waits longer the second time");
+        relief.changed(now, true); check(relief.active(), "a moved slider keeps it"); run(300, 0, 18); check(relief.active(), "still too slow: it stays");
+        run(300, 0, 6); check(!relief.active(), "with lighter settings it ends within seconds");
+        run(200, 2, 18); check(relief.active(), "on again"); relief.changed(now, false); check(!relief.active(), "nothing to relieve without generation");
+    }
+    { // A GPU too busy to take every picture does not slow the game down.
+        {   // the game stops for a second (a resize, a loading screen)
+            engine::ScreenCadence broken; int64_t t = 10000000; bool right = true;
+            for (int i = 0; i < 60; ++i, t += 333333) broken.push(t);
+            t += 10000000;
+            for (int i = 0; i < 60; ++i, t += i < 2 ? 60606 : 333333) { broken.push(t); right &= std::abs(broken.knownFps() - 30) < 3; }
+            check(right, "the rate known before a break holds until the new one is measured");
+            broken.reset(); check(broken.knownFps() == 0, "another source starts without it");
+        }
+        const auto in = pictures(60, 0, 300); engine::ScreenCadence cadence; unsigned missed = 0;
+        for (size_t i = 0; i < in.size(); ++i) { if (i % 3 == 1) { ++missed; continue; } cadence.push(in[i], missed); missed = 0; }
+        check(std::abs(cadence.fps() - 60) < 1.5, "missed pictures are counted in the real rate");
     }
     { // A hitch: the picture after it must not be pulled back onto the old grid.
         auto in = pictures(30, 6, 200); for (size_t i = 100; i < in.size(); ++i) in[i] += 1200000;

@@ -146,8 +146,14 @@ QtObject {
     property var recentFiles: []
     property var recentLive: []
     property string backgroundImage: ""
+    property bool captureRelief: false
+    property int nrReuseMode: 0
+    property string nrReuseStatus: ""
+    property var pacingProfile: ({ mode: "manual", fps: 60 })
+    function setPacingProfile(mode, fps) { pacingProfile = Object.assign({}, pacingProfile, { mode: mode }); return true }
     property string ecoState: "choice"
     property bool ecoActive: false
+    property string gpuHog: ""
     property var screenOptions: ({kind:0, method:0, fps:0, cursor:true, client:true, noframe:false, hdrwin:false, fill:false, passthrough:false, left:0, top:0, right:0, bottom:0, range:""})
     property var screenTargets: [{id:"1", label:"Mon jeu", width:1920, height:1080}]
     property string screenTargetId: "1"

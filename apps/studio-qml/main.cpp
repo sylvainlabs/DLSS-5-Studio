@@ -951,6 +951,9 @@ static int runApplication(int argc, char** argv, QString& restartProgram, QStrin
     if(!studio::Logger::instance().startAsync())
         studio::log::warn("log", "asynchronous output unavailable; using synchronous logging");
     studio::Logger::instance().setRotation(rotateAtStart, rotateWhileRunning);
+    // STUDIO_LOG_FULL=1 and test scripts get every line.
+    if (GetEnvironmentVariableW(L"STUDIO_LOG_FULL", nullptr, 0) == 0 && std::find(launchArgs.begin(), launchArgs.end(), L"--script") == launchArgs.end())
+        studio::Logger::instance().setTelemetryInterval(10);
     bool anotherStudioLogHolder = false;
     if (!studio::Logger::instance().openFile(logPath.wstring(), true)) {
         const int openErrno = errno;
@@ -1445,7 +1448,7 @@ static int runApplication(int argc, char** argv, QString& restartProgram, QStrin
             studio::log::info("qml-test", std::format("script steps={}", steps.size()));
             for (const auto& value : steps) {
                 const auto step = value.toObject();
-                QTimer::singleShot(step.value(QLatin1String("at")).toInt(), &bridge, [&bridge, &engine, step] {
+                QTimer::singleShot(step.value(QLatin1String("at")).toInt(), Qt::PreciseTimer, &bridge, [&bridge, &engine, step] {
                     if (step.contains(QLatin1String("eval")) && !engine.rootObjects().isEmpty()) {
                         auto* root = engine.rootObjects().first();
                         QQmlExpression expression(qmlContext(root), root, step.value(QLatin1String("eval")).toString());

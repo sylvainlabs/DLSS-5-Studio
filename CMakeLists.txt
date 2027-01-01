@@ -24,7 +24,7 @@ endif()
 # project it is built on, which data migrations and the GameSub updater rely on.
 set(STUDIO_VERSION_MAJOR 1)
 set(STUDIO_VERSION_MINOR 0)
-set(STUDIO_VERSION_PATCH 0)
+set(STUDIO_VERSION_PATCH 1)
 set(STUDIO_VERSION "${STUDIO_VERSION_MAJOR}.${STUDIO_VERSION_MINOR}.${STUDIO_VERSION_PATCH}")
 
 # ---------------------------------------------------------------------------
