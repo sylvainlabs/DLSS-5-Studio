@@ -12,14 +12,16 @@ constexpr bool gameViewportScaled(bool fill, int aspectMode, bool smaller = fals
 }
 
 // The game's picture (x, y, w, h from the screen's corner) leaves room on a screen of
-// screenW x screenH: shown as large as it fits, centred. False when it covers the screen, or
-// already sits where it would be shown: clicks can then keep going straight through.
+// screenW x screenH, or hangs off it: shown as large as it fits, centred. A window as large as the
+// screen hangs off when it keeps its title bar, which nothing can remove on a program run as
+// administrator. False when it already sits where it would be shown: clicks keep going through.
 constexpr bool gamePictureSmaller(int x, int y, int w, int h, int screenW, int screenH) {
     constexpr int slack = 8;
     if (w < 16 || h < 16 || screenW < 16 || screenH < 16) return false;
-    if (w >= screenW - slack && h >= screenH - slack) return false;
     const double byWidth = double(screenW) / w, byHeight = double(screenH) / h;
     const double scale = byWidth < byHeight ? byWidth : byHeight;
+    if (w >= screenW - slack && h >= screenH - slack)
+        return x < -slack - (w - screenW) || x > slack || y < -slack - (h - screenH) || y > slack;
     const auto near8 = [](double a, double b) { return a - b <= slack && b - a <= slack; };
     return !(near8(w * scale, w) && near8(h * scale, h) && near8(x, (screenW - w) / 2.0) && near8(y, (screenH - h) / 2.0));
 }

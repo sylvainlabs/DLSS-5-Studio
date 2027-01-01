@@ -33,6 +33,9 @@ int main() {
     check(gamePictureSmaller(960, 540, 1920, 1080, 3840, 2160), "1080p window on a 4K screen");
     check(!gamePictureSmaller(0, 0, 3840, 2160, 3840, 2160), "a full screen game is left alone");
     check(!gamePictureSmaller(-2, -29, 3844, 2189, 3840, 2160), "so is one whose frame is not removed yet");
+    check(gamePictureSmaller(-76, 58, 3840, 2160, 3840, 2160), "a full size game whose title bar stays hangs off the screen");
+    check(gamePictureSmaller(2, 58, 3840, 2160, 3840, 2160), "downwards only too");
+    check(!gamePictureSmaller(3, -3, 3838, 2158, 3840, 2160), "a few pixels are not worth blocking the mouse");
     check(!gamePictureSmaller(640, 0, 3840, 2160, 5120, 2160), "16:9 centred on an ultrawide already fits");
     check(gamePictureSmaller(0, 0, 3840, 2160, 5120, 2160), "but not in its corner");
     check(gamePictureSmaller(0, 360, 3840, 1440, 3840, 2160) == false, "a full width film shape already fits");
