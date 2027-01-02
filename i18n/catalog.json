@@ -12362,21 +12362,6 @@
    "pl": "Pobierz model"
   },
   {
-   "zh": "下载页面",
-   "src": "qml/GameLimitRows.qml",
-   "zh-TW": "下載頁面",
-   "en": "Download page",
-   "ja": "ダウンロードページ",
-   "ko": "다운로드 페이지",
-   "es": "Página de descarga",
-   "fr": "Page de téléchargement",
-   "de": "Downloadseite",
-   "pt-BR": "Página de download",
-   "ru": "Страница загрузки",
-   "tr": "İndirme sayfası",
-   "pl": "Strona pobierania"
-  },
-  {
    "zh": "不使用 LUT",
    "src": "qml/ColourPanel.qml",
    "zh-TW": "不使用 LUT",
@@ -48066,19 +48051,19 @@
    "pl": "Nie zainstalowano"
   },
   {
-   "zh": "未安装 RivaTuner。它是免费的，推荐使用。",
-   "src": "qml/GameLimitRows.qml",
-   "zh-TW": "未安裝 RivaTuner。它是免費的，推薦使用。",
-   "en": "RivaTuner is not installed. It is free and the recommended way.",
-   "ja": "RivaTuner がインストールされていません。無料で、おすすめの方法です。",
-   "ko": "RivaTuner가 설치되어 있지 않습니다. 무료이며 권장되는 방법입니다.",
-   "es": "RivaTuner no está instalado. Es gratis y es la opción recomendada.",
-   "fr": "RivaTuner n'est pas installé. Il est gratuit et c'est la solution conseillée.",
-   "de": "RivaTuner ist nicht installiert. Es ist kostenlos und der empfohlene Weg.",
-   "pt-BR": "O RivaTuner não está instalado. É grátis e é a opção recomendada.",
-   "ru": "RivaTuner не установлен. Он бесплатный, рекомендуем использовать его.",
-   "tr": "RivaTuner yüklü değil. Ücretsizdir ve önerilen yoldur.",
-   "pl": "RivaTuner nie jest zainstalowany. Jest darmowy i to zalecany sposób."
+   "zh": "未安装 RivaTuner。要获得最流畅、最稳定的画面，它必不可少。它是免费的，包含在 MSI Afterburner 的安装程序中：安装时请保持勾选。",
+   "src": "qml/AfterburnerNotice.qml",
+   "zh-TW": "未安裝 RivaTuner。要獲得最流暢、最穩定的畫面，它必不可少。它是免費的，包含在 MSI Afterburner 的安裝程式中：安裝時請保持勾選。",
+   "en": "RivaTuner is not installed. It is essential for the smoothest and steadiest picture. It is free and comes with the MSI Afterburner installer: keep it ticked during setup.",
+   "ja": "RivaTuner がインストールされていません。最も滑らかで安定した映像には欠かせません。無料で、MSI Afterburner のインストーラーに含まれています。インストール時にチェックを外さないでください。",
+   "ko": "RivaTuner가 설치되어 있지 않습니다. 가장 부드럽고 안정적인 화면을 위해 꼭 필요합니다. 무료이며 MSI Afterburner 설치 프로그램에 포함되어 있습니다. 설치할 때 선택을 유지하세요.",
+   "es": "RivaTuner no está instalado. Es indispensable para la imagen más fluida y estable. Es gratis y viene con el instalador de MSI Afterburner: déjalo marcado durante la instalación.",
+   "fr": "RivaTuner n'est pas installé. Il est indispensable pour obtenir l'image la plus fluide et la plus stable. Il est gratuit et inclus dans l'installateur de MSI Afterburner : laissez-le coché pendant l'installation.",
+   "de": "RivaTuner ist nicht installiert. Für das flüssigste und stabilste Bild ist es unverzichtbar. Es ist kostenlos und im Installer von MSI Afterburner enthalten: Lassen Sie es bei der Installation angehakt.",
+   "pt-BR": "O RivaTuner não está instalado. Ele é indispensável para a imagem mais fluida e estável. É grátis e vem no instalador do MSI Afterburner: mantenha-o marcado durante a instalação.",
+   "ru": "RivaTuner не установлен. Он необходим для самой плавной и стабильной картинки. Он бесплатный и входит в установщик MSI Afterburner: не снимайте с него галочку при установке.",
+   "tr": "RivaTuner yüklü değil. En akıcı ve en kararlı görüntü için vazgeçilmezdir. Ücretsizdir ve MSI Afterburner yükleyicisine dahildir: kurulum sırasında işaretli bırakın.",
+   "pl": "RivaTuner nie jest zainstalowany. Jest niezbędny, aby uzyskać najpłynniejszy i najstabilniejszy obraz. Jest darmowy i zawarty w instalatorze MSI Afterburner: pozostaw go zaznaczonego podczas instalacji."
   },
   {
    "zh": "未安装 · yt-dlp 解析 YouTube 签名所需的 JS 运行时",
@@ -65674,6 +65659,21 @@
    "ru": "Не удалось загрузить сведения о видео Bilibili; проверьте сеть",
    "tr": "Bilibili video bilgisi alınamadı; ağ bağlantınızı kontrol edin",
    "pl": "Nie udało się pobrać informacji o wideo Bilibili; sprawdź połączenie sieciowe"
+  },
+  {
+   "zh": "获取 MSI Afterburner",
+   "src": "qml/AfterburnerNotice.qml",
+   "zh-TW": "取得 MSI Afterburner",
+   "en": "Get MSI Afterburner",
+   "ja": "MSI Afterburner を入手",
+   "ko": "MSI Afterburner 받기",
+   "es": "Obtener MSI Afterburner",
+   "fr": "Obtenir MSI Afterburner",
+   "de": "MSI Afterburner holen",
+   "pt-BR": "Obter o MSI Afterburner",
+   "ru": "Скачать MSI Afterburner",
+   "tr": "MSI Afterburner'ı edinin",
+   "pl": "Pobierz MSI Afterburner"
   },
   {
    "zh": "获取直播流地址失败",

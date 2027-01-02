@@ -44,11 +44,11 @@ QVariantMap QmlPlayerBridge::gameLimit() const {
     out["understood"] = i.prefs.value("limiterUnderstood").toStringList().contains(i.limitProgram);
     return out;
 }
-// Installed: started (Windows asks, it runs as administrator). Not installed: its author's page;
-// what gets installed is the user's decision.
+// Installed: started (Windows asks, it runs as administrator). Not installed: the official page
+// of MSI Afterburner, whose installer includes it; what gets installed is the user's decision.
 void QmlPlayerBridge::openRivaTuner() {
     const auto directory = QString::fromStdWString(limiter::rivaTunerDirectory());
-    if (directory.isEmpty()) { QDesktopServices::openUrl(QUrl(QStringLiteral("https://www.guru3d.com/download/rtss-rivatuner-statistics-server-download/"))); return; }
+    if (directory.isEmpty()) { QDesktopServices::openUrl(QUrl(QStringLiteral("https://www.msi.com/Landing/afterburner/graphics-cards"))); return; }
     if (!QDesktopServices::openUrl(QUrl::fromLocalFile(directory + QStringLiteral("/RTSS.exe")))) emit notice(tr("无法启动 RivaTuner"), true);
     for (int ms : {1500, 4000, 9000}) QTimer::singleShot(ms, this, &QmlPlayerBridge::gameLimitChanged);
 }

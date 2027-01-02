@@ -1,4 +1,4 @@
-#include "studio/base/PortableFiles.h"
+#include "studio/base/FlatUpdate.h"
 #include "studio/base/PortableUpdateManifest.h"
 
 #include <QCoreApplication>
@@ -128,9 +128,15 @@ void reportStep(int step) {
     std::fflush(stdout);
 }
 
+bool runningFrom(const fs::path& root) {
+    std::error_code error;
+    return fs::equivalent(fs::path(QCoreApplication::applicationDirPath().toStdWString()), root, error) && !error;
+}
+
 const char* prepareUpdate(const fs::path& root, const fs::path& updates) {
     const auto state = installedVersions(root);
-    if (!runningFromActiveVersion(root, state)) return "invalid-layout";
+    const bool flat = flatInstall(root);
+    if (flat ? !runningFrom(root) : !runningFromActiveVersion(root, state)) return "invalid-layout";
     const auto versions = root / versionsFolder;
     DownloadCleanup files{updates / L"download.zip", updates / L"pending.json"};
     if (!plainPath(files.archive, false) || !plainPath(files.manifest, false)) return "missing-download";
@@ -173,23 +179,28 @@ const char* prepareUpdate(const fs::path& root, const fs::path& updates) {
 
     reportStep(2);
     const auto& packageRoot = staging.path;
+    if (flat && (!inspectExtractedTree(packageRoot, package->expandedBytes) || !flatInstall(packageRoot)
+                 || packageFlavor(packageRoot) != packageFlavor(root)
+                 || installedVersions(packageRoot).current != package->version.toStdString()))
+        return "invalid-package-layout";
     // Support both Layout v2 (<pkg>\app\) and Layout v1 (<pkg>\versions\<ver>\).
     const auto stableDir = packageRoot / activeFolder;
-    const auto versionDir = plainPath(stableDir, true) && plainPath(stableDir / playerName, false)
+    const auto versionDir = flat ? packageRoot : plainPath(stableDir, true) && plainPath(stableDir / playerName, false)
         ? stableDir
         : (packageRoot / versionsFolder / package->version.toStdWString());
-    const auto player = versionDir / playerName;
-    if (!inspectExtractedTree(packageRoot, package->expandedBytes) || !plainPath(versionDir, true)
+    const auto player = versionDir / (flat ? studioName : playerName);
+    if (!flat && (!inspectExtractedTree(packageRoot, package->expandedBytes) || !plainPath(versionDir, true)
         || packageFlavor(packageRoot) != packageFlavor(root)
         || installedVersions(packageRoot).current != package->version.toStdString()
-        || !plainPath(player, false) || !plainPath(versionDir / workerName, false))
+        || !plainPath(player, false) || !plainPath(versionDir / workerName, false)))
         return "invalid-package-layout";
 
-    if (!checkWindowsAttachment(player, source) || !checkWindowsAttachment(versionDir / workerName, source))
+    // A flat package was submitted to Windows as a whole above.
+    if (!flat && (!checkWindowsAttachment(player, source) || !checkWindowsAttachment(versionDir / workerName, source)))
         return "windows-blocked";
     // Stage updated root launcher (DLSS 5 Studio.exe) if present and verified in the package.
     const auto newLauncher = packageRoot / launcherName;
-    if (plainPath(newLauncher, false) && checkWindowsAttachment(newLauncher, source)) {
+    if (!flat && plainPath(newLauncher, false) && checkWindowsAttachment(newLauncher, source)) {
         const auto stagedLauncher = updates / stagedLauncherName;
         if (plainPath(stagedLauncher, false)) DeleteFileW(stagedLauncher.c_str());
         CopyFileW(newLauncher.c_str(), stagedLauncher.c_str(), FALSE);
@@ -211,6 +222,18 @@ const char* prepareUpdate(const fs::path& root, const fs::path& updates) {
                    probeData.filePath(QStringLiteral("profile")), QStringLiteral("--page"),
                    QStringLiteral("set")}, 35000))
         return "startup-check-failed";
+
+    if (flat) {
+        const auto next = updates / nextFolder;
+        DeleteFileW((updates / preparedState).c_str());
+        if (!removeDirectoryTree(next) || !MoveFileExW(packageRoot.c_str(), next.c_str(), MOVEFILE_WRITE_THROUGH))
+            return "stage-move-failed";
+        if (!writeSmallFile(updates / preparedState,
+                            package->version.toStdString() + "\n" + package->digest.toHex().toStdString() + "\n"))
+            return "stage-record-failed";
+        files.keepManifest = true;
+        return "prepared";
+    }
 
     std::error_code dirEc;
     fs::create_directories(versions, dirEc);
@@ -256,6 +279,63 @@ const char* activateUpdate(const fs::path& root, const fs::path& updates) {
     return "installed";
 }
 
+// Started from .studio-update/next by the version being replaced, so each release brings its
+// own way of installing itself. Waits for that version to close, swaps the files, starts the
+// new version and puts the former one back if it does not survive its first seconds.
+int applyFlatUpdate(const fs::path& root, const fs::path& updates, DWORD running, const QStringList& arguments) {
+    const auto version = installedVersions(updates / nextFolder).current;
+    const auto receipt = readSmallFile(updates / preparedState);
+    const auto newline = receipt.find('\n');
+    if (!flatInstall(root) || !runningFrom(updates / nextFolder) || newline == std::string::npos
+        || receipt.size() < newline + 2
+        || !flatPrepared(root, version, receipt.substr(newline + 1, receipt.size() - newline - 2))) return 1;
+    if (const HANDLE player = OpenProcess(SYNCHRONIZE, FALSE, running)) {
+        const auto closed = WaitForSingleObject(player, 120000);
+        CloseHandle(player);
+        // Still open: nothing was touched, and the update stays ready for the next restart.
+        if (closed != WAIT_OBJECT_0) return 1;
+    }
+    const auto start = [&](QProcess& child) {
+        child.setProgram(pathString(root / studioName));
+        child.setArguments(arguments);
+        child.setWorkingDirectory(pathString(root));
+        qint64 pid = 0;
+        return child.startDetached(&pid) ? OpenProcess(SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION, FALSE, DWORD(pid))
+                                         : nullptr;
+    };
+    const auto finish = [&](const char* result) {
+        DeleteFileW((updates / preparedState).c_str());
+        DeleteFileW((updates / L"pending.json").c_str());
+        writeSmallFile(updates / L"result.txt", std::string(result) + "\n");
+    };
+    FlatSwap swap(root);
+    const bool swapped = swap.apply();
+    finish(swapped ? "installed" : "activate-failed");
+    QProcess player;
+    HANDLE started = start(player);
+    bool healthy = started != nullptr;
+    if (started && swapped && WaitForSingleObject(started, 12000) == WAIT_OBJECT_0) {
+        DWORD code = 0;
+        healthy = GetExitCodeProcess(started, &code) && code < 0x80000000u;
+    }
+    if (started) CloseHandle(started);
+    if (swapped && !healthy && swap.undo()) {
+        finish("startup-check-failed");
+        QProcess former;
+        if (const HANDLE again = start(former)) { CloseHandle(again); healthy = true; }
+    }
+    // Another program can still hold an old file for a while; what remains goes at the next update.
+    for (int i = 0; i < 20; ++i) {
+        const bool previous = removeDirectoryTree(updates / previousFolder);
+        if (removeDirectoryTree(updates / nextFolder) && previous) break;
+        Sleep(500);
+    }
+    if (healthy) return swapped ? 0 : 1;
+    MessageBoxW(nullptr, L"DLSS 5 Studio could not restart. Please open DLSS 5 Studio again.",
+                L"DLSS 5 Studio", MB_OK | MB_ICONWARNING);
+    return 1;
+}
+
 int reopenAfterUpdate(const fs::path& root, const fs::path& updates, const QStringList& arguments) {
     // The existing launcher releases this lock only after activation finishes.
     // Waiting here also works when the root launcher came from an older package.
@@ -286,11 +366,14 @@ int main(int argc, char** argv) {
     const bool prepare = arguments.at(1) == QStringLiteral("--prepare");
     const bool verify = arguments.at(1) == QStringLiteral("--verify");
     const bool reopen = arguments.at(1) == QStringLiteral("--reopen");
-    const int rootIndex = prepare || verify || reopen ? 2 : 1;
-    if (arguments.size() <= rootIndex || (!reopen && arguments.size() != rootIndex + 1)) return 1;
+    const bool flat = arguments.at(1) == QStringLiteral("--apply-flat");
+    const int rootIndex = flat || prepare || verify || reopen ? 2 : 1;
+    if (arguments.size() <= rootIndex || (!reopen && !flat && arguments.size() != rootIndex + 1)) return 1;
     const fs::path root(arguments.at(rootIndex).toStdWString());
     const auto updates = root / updateFolder;
     if (!root.is_absolute() || !plainPath(updates, true) || packageFlavor(root).empty()) return 1;
+    if (flat) return arguments.size() > 3
+        ? applyFlatUpdate(root, updates, arguments.at(3).toUInt(), arguments.mid(4)) : 1;
     if (reopen) return reopenAfterUpdate(root, updates, arguments.mid(rootIndex + 1));
     if (verify) {
         const auto result = verifyUpdate(root, updates);

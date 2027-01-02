@@ -80,6 +80,7 @@ private:
     int installStep_ = 0;
     bool installing_ = false, ready_ = false, restarting_ = false;
     bool cancelled_ = false, failed_ = false;
+    bool flat_ = false; // the program is at the root of its folder (FlatUpdate.h)
 };
 
 } // namespace studio::ui

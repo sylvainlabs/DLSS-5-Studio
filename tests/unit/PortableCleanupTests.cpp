@@ -1,3 +1,4 @@
+#include "studio/base/FlatUpdate.h"
 #include "studio/base/PortableCleanup.h"
 #include "studio/ui/GameSubUpdaterMigration.h"
 #include "studio/ui/QmlDiskCache.h"
@@ -30,11 +31,80 @@ void writeFile(const fs::path& path, const std::string& content) {
 }
 } // namespace
 
+// A folder as the ZIP leaves it, with the user's own files beside the program.
+void flatPackage(const fs::path& root, const std::string& version, const std::vector<std::string>& extra) {
+    std::string list;
+    const auto add = [&](const std::string& name, const std::string& data) {
+        writeFile(root / fs::path(name), data); list += name + "\r\n";
+    };
+    add("DLSS 5 Studio.exe", "exe " + version);
+    add("studio_update_worker.exe", "worker " + version);
+    add("qml/Studio/Main.qml", "qml " + version);
+    add("portable-package.txt", "STUDIO_PORTABLE_V1\nNVIDIA\n");
+    add("current-version.txt", version + "\n\n");
+    for (const auto& name : extra) add(name, name + " " + version);
+    writeFile(root / "package-files.txt", list + "package-files.txt\n../outside.txt\nC:/outside.txt\n");
+}
+
+void flatUpdateTests(const fs::path& base) {
+    using namespace studio::portable;
+    const auto text = [](const fs::path& path) { return readSmallFile(path); };
+    const auto make = [&](const wchar_t* name) {
+        const auto root = base / name;
+        flatPackage(root, "1.0.1", {"old/only.dll"});
+        writeFile(root / "runtime_local/user-data/prefs.ini", "mine");
+        writeFile(root / "logs/a.log", "log");
+        writeFile(base / "outside.txt", "outside");
+        flatPackage(root / updateFolder / nextFolder, "1.0.2", {"new/only.dll"});
+        writeFile(root / updateFolder / preparedState, "1.0.2\nabcd\n");
+        return root;
+    };
+    const auto unchanged = [&](const fs::path& root) {
+        return text(root / studioName) == "exe 1.0.1" && text(root / "old/only.dll") == "old/only.dll 1.0.1"
+            && text(root / "qml/Studio/Main.qml") == "qml 1.0.1" && installedVersions(root).current == "1.0.1"
+            && !fs::exists(root / "new/only.dll") && text(root / "runtime_local/user-data/prefs.ini") == "mine";
+    };
+    {
+        const auto root = make(L"flat-ok");
+        check(flatInstall(root), "the unpacked ZIP is recognised");
+        check(flatPrepared(root, "1.0.2", "abcd"), "a prepared version is recognised");
+        check(!flatPrepared(root, "1.0.3", "abcd") && !flatPrepared(root, "1.0.2", "abce"), "another version or digest is not");
+        FlatSwap swap(root, 300);
+        check(swap.apply(), "the files are replaced");
+        check(text(root / studioName) == "exe 1.0.2" && text(root / "new/only.dll") == "new/only.dll 1.0.2"
+              && installedVersions(root).current == "1.0.2", "the new version is in place");
+        check(!fs::exists(root / "old/only.dll"), "a file the new version dropped is gone");
+        check(text(root / "runtime_local/user-data/prefs.ini") == "mine" && text(root / "logs/a.log") == "log",
+              "the user's files did not move");
+        check(text(base / "outside.txt") == "outside", "a path outside the folder is ignored");
+        check(swap.undo() && unchanged(root), "undo restores the former version");
+    }
+    {
+        const auto root = make(L"flat-locked");
+        const HANDLE held = CreateFileW((root / "qml/Studio/Main.qml").c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr,
+                                        OPEN_EXISTING, 0, nullptr);
+        FlatSwap swap(root, 300);
+        check(!swap.apply(), "a file in use stops the update");
+        CloseHandle(held);
+        check(unchanged(root), "nothing is left half replaced");
+    }
+    {
+        const auto root = make(L"flat-empty");
+        fs::remove_all(root / updateFolder / nextFolder);
+        FlatSwap swap(root, 300);
+        check(!swap.apply() && unchanged(root), "without a new version nothing moves");
+        check(!flatPrepared(root, "1.0.2", "abcd"), "a receipt alone is not enough");
+    }
+    check(!safeRelative("../a") && !safeRelative("C:/a") && !safeRelative("/a") && !safeRelative("a/../b")
+          && !safeRelative(".studio-update/x") && safeRelative("qml/a.qml"), "only paths inside the folder");
+}
+
 int main() {
     const fs::path base = fs::temp_directory_path() / L"studio-portable-cleanup-tests";
     std::error_code ec;
     fs::remove_all(base, ec);
     fs::create_directories(base);
+    flatUpdateTests(base);
 
     // 1. Overwrite-residue cleanup using app/package-manifest.json allowlist
     {

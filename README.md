@@ -147,7 +147,7 @@ There is no installer. Be careful with 4K: two layers plus frame generation will
 <details>
 <summary><b>Updating</b></summary>
 
-Your settings stay in the folder, in `runtime_local`. Extract the new version next to it and copy your `runtime_local/user-data-2.0.0` into it.
+From 1.0.1 on, the app updates itself: when a new version is out, click **Update now** in the message at the top. Your settings and presets stay. From 1.0.0, close the app and extract the new ZIP over your folder, one last time.
 
 </details>
 

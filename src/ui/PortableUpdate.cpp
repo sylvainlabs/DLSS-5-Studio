@@ -1,5 +1,5 @@
 #include "studio/ui/PortableUpdate.h"
-#include "studio/base/PortableFiles.h"
+#include "studio/base/FlatUpdate.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -125,14 +125,16 @@ ArchiveResult fetchArchive(QNetworkAccessManager& network, QUrl url, const Updat
 
 PortableUpdate::PortableUpdate(const QString& version, QObject* parent)
     : QObject(parent), installed_(releaseVersion(version)), key_(updatePublicKey()) {
-    if (!QCoreApplication::arguments().contains(QStringLiteral("--managed-portable"))
-        || installed_.isEmpty() || key_.size() != 32) return;
+    const auto arguments = QCoreApplication::arguments();
     const auto directory = std::filesystem::path(QCoreApplication::applicationDirPath().toStdWString());
-    const auto root = rootFromVersionDirectory(directory);
+    flat_ = flatInstall(directory) && !arguments.contains(QStringLiteral("--portable-update-probe"));
+    if ((!flat_ && !arguments.contains(QStringLiteral("--managed-portable")))
+        || installed_.isEmpty() || key_.size() != 32) return;
+    const auto root = flat_ ? directory : rootFromVersionDirectory(directory);
     const auto installed = installedVersions(root);
     const bool inStableActive = directory.filename() == activeFolder && !installed.current.empty();
     const bool inVersionDir = directory.filename().wstring() == std::filesystem::path(installed.current).wstring();
-    if (root.empty() || !plainPath(directory / workerName, false) || (!inStableActive && !inVersionDir)) return;
+    if (root.empty() || !plainPath(directory / workerName, false) || (!flat_ && !inStableActive && !inVersionDir)) return;
     flavor_ = QString::fromStdString(packageFlavor(root));
     updates_ = root / updateFolder;
     workerPath_ = pathString(directory / workerName);
@@ -214,7 +216,8 @@ void PortableUpdate::selectRelease(const QString& version) {
         if (plainPath(receipt, false)) {
             const auto data = readSmallFile(receipt);
             const auto nl = data.find('\n');
-            if (nl != std::string::npos) {
+            if (flat_) removeDirectoryTree(updates_ / nextFolder);
+            else if (nl != std::string::npos) {
                 const auto staged = updates_.parent_path() / versionsFolder / data.substr(0, nl);
                 if (plainPath(staged, true)) removeDirectoryTree(staged);
             }
@@ -381,6 +384,8 @@ bool PortableUpdate::hasDownloadedArchive() const {
 }
 
 bool PortableUpdate::hasPreparedVersion() const {
+    if (flat_) return package_ && flatPrepared(updates_.parent_path(), package_->version.toStdString(),
+                                               package_->digest.toHex().toStdString());
     return package_ && !preparedVersion(updates_.parent_path(), package_->version.toStdString(),
                                         package_->digest.toHex().toStdString()).empty();
 }
@@ -420,8 +425,11 @@ bool PortableUpdate::beginRestart(const QStringList& launcherArguments) {
     }
     const auto root = pathString(updates_.parent_path());
     QProcess reopen;
-    reopen.setProgram(workerPath_);
-    reopen.setArguments(QStringList{QStringLiteral("--reopen"), root} + launcherArguments);
+    // A flat folder is swapped by the worker of the new version, from outside the files it replaces.
+    reopen.setProgram(flat_ ? pathString(updates_ / nextFolder / workerName) : workerPath_);
+    reopen.setArguments((flat_ ? QStringList{QStringLiteral("--apply-flat"), root,
+                                             QString::number(QCoreApplication::applicationPid())}
+                               : QStringList{QStringLiteral("--reopen"), root}) + launcherArguments);
     reopen.setWorkingDirectory(root);
     reopen.setCreateProcessArgumentsModifier([](QProcess::CreateProcessArguments* arguments) {
         arguments->flags = (arguments->flags & ~CREATE_NEW_CONSOLE) | CREATE_NO_WINDOW;

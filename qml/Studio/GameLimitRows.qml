@@ -62,12 +62,13 @@ ColumnLayout {
             onPicked: id => { limitBox.warned = false; studio.setGameLimitMethod(id) }
         }
     }
+    AfterburnerNotice {}
     RowLayout {
-        visible: !limitBox.limit.rivaRunning && limitBox.limit.choice !== "own"
+        visible: limitBox.limit.rivaInstalled === true && !limitBox.limit.rivaRunning && limitBox.limit.choice !== "own"
         Layout.fillWidth: true
         spacing: 8
-        Note { text: limitBox.limit.rivaInstalled ? qsTr("RivaTuner 已安装，但没有运行。") : qsTr("未安装 RivaTuner。它是免费的，推荐使用。") }
-        VButton { objectName: "limit-riva"; text: limitBox.limit.rivaInstalled ? qsTr("打开 RivaTuner") : qsTr("下载页面"); onClicked: studio.openRivaTuner() }
+        Note { text: qsTr("RivaTuner 已安装，但没有运行。") }
+        VButton { objectName: "limit-riva"; text: qsTr("打开 RivaTuner"); onClicked: studio.openRivaTuner() }
     }
     Note {
         objectName: "limit-warning"

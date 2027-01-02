@@ -162,6 +162,13 @@ DialogLayer {
                 onPicked: id => studio.setScreenOption("fps", Number(id))
             }
         }
+        // With a game window selected, the rows above already show it.
+        Loader {
+            active: !limitGroup.visible && (studio.gameLimit || {}).rivaInstalled === false
+            visible: active
+            Layout.fillWidth: true
+            sourceComponent: AfterburnerNotice {}
+        }
         VRow {
             label: qsTr("显示鼠标指针")
             hint: screenDialog.o.passthrough === true ? qsTr("游戏模式用真实指针，画面里不再画一个") : ""

@@ -1607,6 +1607,8 @@ Window {
         anchors.topMargin: 14 + root.topChromeInset
         anchors.horizontalCenter: parent.horizontalCenter
         width: Math.min(500, root.width - 32)
+        installable: studio.updates.portable.available && studio.updates.portable.targetVersion === version
+        onInstallRequested: { studio.updates.portable.start(); dialogs.open("update") }
         onOpenRequested: {
             root.settingsSection = "about"
             if (root.settingsPage) root.settingsPage.section = "about"

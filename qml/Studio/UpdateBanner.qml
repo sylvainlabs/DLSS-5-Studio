@@ -8,7 +8,10 @@ Rectangle {
     property real coverRadius: 10
     property string version: ""
     property bool shown: false
+    // The release can be installed from here: its signed description was read and accepted.
+    property bool installable: false
     signal openRequested()
+    signal installRequested()
     width: 500
     height: Math.max(54, message.implicitHeight + 24)
     radius: 10
@@ -18,7 +21,7 @@ Rectangle {
     function show(value) { version = value; shown = true; dismissTimer.restart() }
     function dismiss() { shown = false; dismissTimer.stop() }
     // One-shot only: idle UI and playback render rates are unchanged.
-    Timer { id: dismissTimer; interval: 8000; onTriggered: banner.shown = false }
+    Timer { id: dismissTimer; interval: banner.installable ? 30000 : 8000; onTriggered: banner.shown = false }
     MouseArea {
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
@@ -28,15 +31,26 @@ Rectangle {
         id: message
         anchors.left: parent.left
         anchors.leftMargin: 16
-        anchors.right: closeButton.left
+        anchors.right: installButton.visible ? installButton.left : closeButton.left
         anchors.rightMargin: 8
         anchors.verticalCenter: parent.verticalCenter
-        text: qsTr("发现新版本 %1，点击查看更新").arg(banner.version)
+        text: (banner.installable ? qsTr("发现新版本 %1") : qsTr("发现新版本 %1，点击查看更新")).arg(banner.version)
         color: "#D5F3DE"
         font.family: Theme.fontUi
         font.pixelSize: Theme.fsBody
         wrapMode: Text.WordWrap
         textFormat: Text.PlainText
+    }
+    VButton {
+        id: installButton
+        objectName: "update-install"
+        visible: banner.installable
+        anchors.right: closeButton.left
+        anchors.rightMargin: 6
+        anchors.verticalCenter: parent.verticalCenter
+        primary: true
+        text: qsTr("立即更新")
+        onClicked: { banner.installRequested(); banner.dismiss() }
     }
     VButton {
         id: closeButton

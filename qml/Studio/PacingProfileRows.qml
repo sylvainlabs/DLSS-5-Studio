@@ -31,6 +31,12 @@ ColumnLayout {
             onPicked: id => rows.backend.setPacingProfile("cap", Number(id))
         }
     }
+    Loader {
+        active: rows.state.mode === "cap" && (rows.backend.gameLimit || {}).rivaInstalled === false
+        visible: active
+        Layout.fillWidth: true
+        sourceComponent: AfterburnerNotice { backend: rows.backend }
+    }
     VRow {
         objectName: "pacing-measured"
         visible: rows.active && rows.game > 0

@@ -84,6 +84,15 @@ Item {
             wait(20)
             const open = item("limit-riva"); verify(open.visible); open.clicked(); compare(studio.calls[0][0], "riva")
         }
+        function test_afterburner_is_offered_only_when_rivatuner_is_missing() {
+            studio.gameLimit = { choice: "own", next: "own", target: "game.exe", rivaInstalled: false, rivaRunning: false }
+            wait(20)
+            verify(item("afterburner-notice").visible); verify(!item("limit-riva").visible)
+            item("afterburner-get").clicked(); compare(studio.calls[0][0], "riva")
+            studio.gameLimit = { choice: "own", next: "own", target: "game.exe", rivaInstalled: true, rivaRunning: false }
+            wait(20)
+            verify(!item("afterburner-notice").visible)
+        }
         function test_a_limit_in_force_can_be_taken_away() {
             studio.gameLimit = { choice: "riva", next: "riva", target: "game.exe", rivaRunning: true, fps: 30, method: "riva", remembered: 30 }
             wait(20)

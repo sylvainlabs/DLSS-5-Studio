@@ -65,6 +65,8 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
     : QObject(parent), impl_(std::make_unique<Impl>(engine, std::move(dataDirectory))) {
     if (auto* app = qobject_cast<QGuiApplication*>(QCoreApplication::instance())) {
         connect(app, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
+            // RivaTuner may have been installed or started meanwhile.
+            if (state == Qt::ApplicationActive) emit gameLimitChanged();
             if (state == Qt::ApplicationActive) emit launchAtLoginChanged();
         });
     }

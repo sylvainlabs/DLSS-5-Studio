@@ -76,6 +76,7 @@ ProAudioPanel 1.0 ProAudioPanel.qml
 ProDisplayPanel 1.0 ProDisplayPanel.qml
 ProStutterPanel 1.0 ProStutterPanel.qml
 StutterWords 1.0 StutterWords.qml
+AfterburnerNotice 1.0 AfterburnerNotice.qml
 GameLimitRows 1.0 GameLimitRows.qml
 
 # Dialog components
