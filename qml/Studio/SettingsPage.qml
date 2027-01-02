@@ -2031,7 +2031,7 @@ VPage {
                                 { id: "subtitleDelayBack", a: qsTr("字幕提前 50 ms") },
                                 { id: "subtitleDelayForward", a: qsTr("字幕延后 50 ms") },
                                 { id: "gamePanel", a: qsTr("游戏模式：调整画面"), note: qsTr("仅在游戏模式中接管按键；支持 Ctrl、Alt、Shift 组合") },
-                                { id: "gameExit", a: qsTr("游戏模式：退出鼠标穿透"), note: qsTr("退出全屏，恢复普通窗口操作") }
+                                { id: "gameExit", a: qsTr("游戏模式：退出鼠标穿透"), note: qsTr("退出全屏，恢复普通窗口操作。用 Xbox 手柄时，也可以同时按住 View 和 Menu 一秒多") }
                             ]
                             delegate: VRow {
                                 id: keyRow

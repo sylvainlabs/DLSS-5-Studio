@@ -1,4 +1,5 @@
 #include "studio/ui/GameModePolicy.h"
+#include "studio/ui/GamePadExit.h"
 #include "studio/engine/PreviewView.h"
 #include <cmath>
 #include <iostream>
@@ -10,6 +11,15 @@ int main() {
         ++checks;
         if (!ok) { ++failures; std::cerr << "FAIL " << text << '\n'; }
     };
+    {
+        studio::ui::PadHold pad;
+        check(!pad.update(true, 1000) && !pad.update(true, 2100), "both pad buttons: not before the hold is over");
+        check(pad.update(true, 2250) && !pad.update(true, 2500), "then exactly one exit");
+        check(!pad.update(false, 2600) && !pad.update(true, 2700) && !pad.update(false, 3000) && !pad.update(true, 3100) && !pad.update(true, 4200) && pad.update(true, 4350), "a short press starts over");
+        pad.reset();
+        check(!pad.update(true, 9000) && !pad.update(true, 20000), "still held on the way in: ignored until released");
+        check(!pad.update(false, 20100) && !pad.update(true, 20200) && pad.update(true, 21500), "then it works again");
+    }
     // This matrix includes opening (no first video frame yet), all exit paths,
     // panel takeover, and the two different input contracts for scaled output.
     for (bool session : {false, true})

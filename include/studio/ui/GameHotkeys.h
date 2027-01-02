@@ -84,9 +84,17 @@ public:
     }
     void bindings(GameKey panel, GameKey exit, GameKey shot = {}, GameKey record = {}, GameKey replay = {}) {
         config_.store(pack(panel, exit, shot, record, replay));
-        ++epoch_;
+        ++epoch_; wake();
     }
-    void panelOwned(bool on) { panelOwned_.store(on); }
+    void panelOwned(bool on) { panelOwned_.store(on); wake(); }
+    // Windows hides the keyboard from the hook while a program run as administrator is in front.
+    // Shortcuts registered with the system still arrive, so these take over as long as that lasts.
+    // Not otherwise: a registered key is taken from every program.
+    // Exit is asked for as long as such a program is captured: which one is in front may be learnt late.
+    void systemKeys(bool on) { if (systemKeys_.exchange(on) != on) wake(); }
+    DWORD threadId() const { return threadId_.load(); }
+    // Bit per action whose shortcut the system accepted (another program may own one already).
+    unsigned systemRegistered() const { return registered_.load(); }
     bool running() const { return running_.load(); }
     DWORD takeDeliveryError() { return deliveryError_.exchange(0); }
     bool current(LPARAM epoch) const { return running() && uint64_t(epoch) == epoch_.load(); }
@@ -104,14 +112,21 @@ public:
                 for (unsigned k : {VK_LCONTROL, VK_RCONTROL, VK_LMENU, VK_RMENU, VK_LSHIFT, VK_RSHIFT, VK_LWIN, VK_RWIN})
                     state_.seed(k, (GetAsyncKeyState(int(k)) & 0x8000) != 0);
                 const HHOOK hook = SetWindowsHookExW(WH_KEYBOARD_LL, callback, GetModuleHandleW(nullptr), 0);
+                MSG queue; PeekMessageW(&queue, nullptr, WM_USER, WM_USER, PM_NOREMOVE); // wake() needs the queue
+                threadId_.store(GetCurrentThreadId());
                 running_.store(hook != nullptr); ready.set_value(hook != nullptr);
                 if (hook) {
                     while (MsgWaitForMultipleObjects(1, &stopEvent_, FALSE, INFINITE, QS_ALLINPUT) == WAIT_OBJECT_0 + 1) {
-                        MSG msg; while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) { TranslateMessage(&msg); DispatchMessageW(&msg); }
+                        MSG msg; while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
+                            if (!msg.hwnd && msg.message == WM_HOTKEY) { systemKey(int(msg.wParam)); continue; }
+                            TranslateMessage(&msg); DispatchMessageW(&msg);
+                        }
+                        registerKeys();
                     }
+                    releaseKeys();
                     UnhookWindowsHookEx(hook);
                 }
-                running_.store(false); self_ = nullptr;
+                threadId_.store(0); running_.store(false); self_ = nullptr;
             });
         } catch (...) { CloseHandle(stopEvent_); stopEvent_ = nullptr; return false; }
         const bool ok = initialized.get();
@@ -123,9 +138,44 @@ public:
         if (stopEvent_) SetEvent(stopEvent_);
         if (thread_.joinable()) thread_.join();
         if (stopEvent_) { CloseHandle(stopEvent_); stopEvent_ = nullptr; }
-        panelOwned_.store(false);
+        panelOwned_.store(false); systemKeys_.store(false);
     }
 private:
+    static constexpr unsigned kActions = 5;
+    void wake() { if (const DWORD id = threadId_.load()) PostThreadMessageW(id, WM_NULL, 0, 0); }
+    // Listener thread only: registered shortcuts belong to the thread that asked for them.
+    void registerKeys() {
+        const uint64_t config = config_.load();
+        const unsigned wanted = !systemKeys_.load() ? 0u : panelOwned_.load() ? (1u << kActions) - 1 : 2u; // exit always
+        if (wanted == wantedKeys_ && config == keysConfig_) return;
+        releaseKeys();
+        wantedKeys_ = wanted; keysConfig_ = config;
+        unsigned accepted = 0;
+        for (unsigned i = 0; i < kActions; ++i) {
+            const GameKey key = slot(config, i);
+            if (!(wanted & (1u << i)) || !key.vk) continue;
+            const UINT mods = MOD_NOREPEAT | (key.mods & 1 ? MOD_CONTROL : 0) | (key.mods & 2 ? MOD_ALT : 0) | (key.mods & 4 ? MOD_SHIFT : 0);
+            if (RegisterHotKey(nullptr, int(i) + 1, mods, key.vk)) accepted |= 1u << i;
+        }
+        registered_.store(accepted);
+    }
+    void releaseKeys() {
+        const unsigned held = registered_.exchange(0);
+        for (unsigned i = 0; i < kActions; ++i) if (held & (1u << i)) UnregisterHotKey(nullptr, int(i) + 1);
+        wantedKeys_ = 0;
+    }
+    void systemKey(int id) {
+        const unsigned action = unsigned(id - 1);
+        if (action >= kActions || !(registered_.load() & (1u << action))) return;
+        if (!PostMessageW(target_, message, WPARAM(action), LPARAM(epoch_.load()))) {
+            const DWORD error = GetLastError();
+            deliveryError_.store(error ? error : ERROR_INVALID_WINDOW_HANDLE);
+        }
+    }
+    unsigned wantedKeys_ = 0; uint64_t keysConfig_ = 0; // listener thread only
+    std::atomic<bool> systemKeys_{false};
+    std::atomic<unsigned> registered_{0};
+    std::atomic<DWORD> threadId_{0};
     HWND target_ = nullptr;
     HANDLE stopEvent_ = nullptr;
     std::thread thread_;

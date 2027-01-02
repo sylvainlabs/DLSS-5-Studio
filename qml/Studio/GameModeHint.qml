@@ -42,6 +42,12 @@ Window {
                 font.family: Theme.fontUi; font.pixelSize: 15; font.weight: Font.Medium
             }
             KeyCap { objectName: "game-mode-hint-keys"; anchors.verticalCenter: parent.verticalCenter; text: hint.keys }
+            Text {
+                objectName: "game-mode-hint-pad"
+                anchors.verticalCenter: parent.verticalCenter
+                text: qsTr("或长按手柄 View + Menu"); color: "#c8ffffff"
+                font.family: Theme.fontUi; font.pixelSize: 15
+            }
         }
     }
 }

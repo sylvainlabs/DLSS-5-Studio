@@ -103,7 +103,34 @@ int zOrder(int argc,char** argv){
     DestroyWindow(picture);DestroyWindow(target);
     std::cout<<"z-order failures="<<failures<<std::endl;return failures?1:0;
 }
+// Shortcuts registered with the system, for a program run as administrator. No key is sent.
+int systemKeys(int argc,char** argv){
+    QGuiApplication app(argc,argv);
+    WNDCLASSW c{};c.lpfnWndProc=proc;c.hInstance=GetModuleHandleW(nullptr);c.lpszClassName=L"Studio.SystemKeysTest";RegisterClassW(&c);
+    const HWND window=CreateWindowExW(0,c.lpszClassName,L"",0,0,0,0,0,HWND_MESSAGE,nullptr,c.hInstance,nullptr);
+    // Free for us means that the listener does not hold it.
+    const auto taken=[](UINT vk,UINT mods){if(RegisterHotKey(nullptr,99,mods|MOD_NOREPEAT,vk)){UnregisterHotKey(nullptr,99);return false;}return GetLastError()==ERROR_HOTKEY_ALREADY_REGISTERED;};
+    constexpr UINT exitMods=MOD_CONTROL|MOD_ALT|MOD_SHIFT,panelMods=MOD_CONTROL|MOD_SHIFT;
+    GameHotkeyListener hook;listener=&hook;hook.bindings({VK_F23,5},{VK_F24,7});
+    check(hook.start(window),"listener starts");pump(60);
+    check(!taken(VK_F24,exitMods),"nothing registered with an ordinary program");
+    hook.systemKeys(true);pump(60);
+    check(taken(VK_F24,exitMods)&&!taken(VK_F23,panelMods)&&hook.systemRegistered()==2u,"administrator program: the exit shortcut is registered, the panel one not yet");
+    hook.panelOwned(true);pump(60);
+    check(taken(VK_F24,exitMods)&&taken(VK_F23,panelMods),"both once the program is in front");
+    PostThreadMessageW(hook.threadId(),WM_HOTKEY,2,0);pump(60);check(exits==1&&panels==0,"the system shortcut leaves game mode");
+    PostThreadMessageW(hook.threadId(),WM_HOTKEY,1,0);pump(60);check(exits==1&&panels==1,"and opens the panel");
+    PostThreadMessageW(hook.threadId(),WM_HOTKEY,4,0);pump(60);check(exits==1&&panels==1,"a shortcut that is not set does nothing");
+    hook.bindings({VK_F23,5},{VK_F22,7});pump(60);
+    check(!taken(VK_F24,exitMods)&&taken(VK_F22,exitMods),"a changed shortcut replaces the old one");
+    hook.systemKeys(false);pump(60);check(!taken(VK_F22,exitMods)&&!taken(VK_F23,panelMods),"given back to other programs");
+    hook.systemKeys(true);pump(60);hook.stop();check(!taken(VK_F22,exitMods),"released when game mode ends");
+    check(hook.start(window),"starts again");pump(60);check(!taken(VK_F22,exitMods),"with nothing registered");hook.stop();
+    listener=nullptr;DestroyWindow(window);
+    std::cout<<"system-keys failures="<<failures<<std::endl;return failures?1:0;
+}
 int main(int argc,char** argv){
+    if(argc>1&&std::string(argv[1])=="--system-keys")return systemKeys(argc,argv);
     if(argc>1&&std::string(argv[1])=="--z-order")return zOrder(argc,argv);
     QQuickWindow::setGraphicsApi(QSGRendererInterface::Software);
     QGuiApplication app(argc,argv);

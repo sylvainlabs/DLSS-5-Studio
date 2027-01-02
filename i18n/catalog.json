@@ -38299,6 +38299,21 @@
    "pl": "Szczyt wyświetlacza w nitach; 0 = automatycznie"
   },
   {
+   "zh": "或长按手柄 View + Menu",
+   "src": "qml/GameModeHint.qml",
+   "zh-TW": "或長按手把 View + Menu",
+   "en": "or hold View + Menu on the gamepad",
+   "ja": "またはゲームパッドの View + Menu を長押し",
+   "ko": "또는 게임패드의 View + Menu 길게 누르기",
+   "es": "o mantén View + Menu en el mando",
+   "fr": "ou maintenez View + Menu à la manette",
+   "de": "oder View + Menu am Gamepad halten",
+   "pt-BR": "ou segure View + Menu no controle",
+   "ru": "или удерживайте View + Menu на геймпаде",
+   "tr": "veya kumandada View + Menu basılı tut",
+   "pl": "lub przytrzymaj View + Menu na padzie"
+  },
+  {
    "zh": "战斗",
    "src": "qml/ConsolePadLabels.qml",
    "zh-TW": "戰鬥",
@@ -74046,19 +74061,19 @@
    "pl": "Wyjdź z pełnego ekranu"
   },
   {
-   "zh": "退出全屏，恢复普通窗口操作",
+   "zh": "退出全屏，恢复普通窗口操作。用 Xbox 手柄时，也可以同时按住 View 和 Menu 一秒多",
    "src": "qml/SettingsPage.qml",
-   "zh-TW": "退出全螢幕，恢復一般視窗操作",
-   "en": "Leave fullscreen and restore normal window controls",
-   "ja": "全画面を解除して通常のウィンドウ操作に戻る",
-   "ko": "전체 화면을 해제하고 일반 창 조작으로 돌아갑니다.",
-   "es": "Dejar la pantalla completa y restaurar los controles de ventanas normales",
-   "fr": "Laisser plein écran et restaurer les commandes normales de la fenêtre",
-   "de": "Lassen Sie Vollbild und stellen Sie normale Fenstersteuerungen wieder her",
-   "pt-BR": "Deixar tela cheia e restaurar controles normais da janela",
-   "ru": "Оставьте полный экран и восстановите нормальное управление окнами",
-   "tr": "Leave fullscreen and restore normal window controls",
-   "pl": "Leave fullscreen and restore normal window controls"
+   "zh-TW": "退出全螢幕，恢復一般視窗操作。用 Xbox 手把時，也可以同時按住 View 和 Menu 一秒多",
+   "en": "Leaves fullscreen and gives the window its normal controls back. With an Xbox gamepad, you can also hold View and Menu together for a little over a second.",
+   "ja": "全画面を終了して通常のウィンドウ操作に戻ります。Xbox ゲームパッドでは、View と Menu を一緒に 1 秒少々長押ししても終了できます。",
+   "ko": "전체 화면을 끝내고 일반 창 조작으로 돌아갑니다. Xbox 게임패드에서는 View와 Menu를 함께 1초 남짓 누르고 있어도 됩니다.",
+   "es": "Sale de la pantalla completa y devuelve los controles normales de la ventana. Con un mando Xbox también puedes mantener View y Menu a la vez algo más de un segundo.",
+   "fr": "Quitte le plein écran et rend à la fenêtre ses commandes normales. Avec une manette Xbox, vous pouvez aussi maintenir View et Menu ensemble un peu plus d'une seconde.",
+   "de": "Beendet das Vollbild und stellt die normale Fensterbedienung wieder her. Mit einem Xbox-Gamepad können Sie auch View und Menu gut eine Sekunde lang zusammen halten.",
+   "pt-BR": "Sai da tela cheia e devolve os controles normais da janela. Com um controle Xbox, também dá para segurar View e Menu juntos por pouco mais de um segundo.",
+   "ru": "Выход из полного экрана и возврат обычного управления окном. На геймпаде Xbox можно также удерживать View и Menu вместе чуть дольше секунды.",
+   "tr": "Tam ekrandan çıkar ve pencerenin normal denetimlerini geri getirir. Xbox kumandasında View ve Menu tuşlarını birlikte bir saniyeden biraz uzun basılı tutabilirsiniz.",
+   "pl": "Wychodzi z pełnego ekranu i przywraca zwykłą obsługę okna. Na padzie Xbox możesz też przytrzymać razem View i Menu nieco ponad sekundę."
   },
   {
    "zh": "退出引导",

@@ -39,6 +39,7 @@
 #include "studio/source/ScreenCaptureSource.h"
 #include "studio/ui/GameHotkeys.h"
 #include "studio/ui/GameModePolicy.h"
+#include "studio/ui/GamePadExit.h"
 
 namespace studio::ui {
 
@@ -133,6 +134,7 @@ public:
             topmost(false);
             setPanelHotkey(false);
             keys_.stop();
+            blind_ = false;
             if (hook_) { UnhookWinEvent(hook_); hook_ = nullptr; }
             armed_.store(false);
             mode_ = Mode::Off;
@@ -155,6 +157,7 @@ public:
             setTransparent(next == Mode::Through);
             noActivate(true);
             raised_ = 0;
+            if (previous == Mode::Off) pad_.reset();
             focusRetries_ = focus(focusTarget(), "program") ? 0 : 8;
             keepAbove(); // the program may be topmost too, and was just activated
         } else {
@@ -190,6 +193,19 @@ public:
             if ((mode_ != Mode::Through && mode_ != Mode::Scaled) || sunk_ || (fg && !ours(fg))) focusRetries_ = 0;
             else if (focus(focusTarget(), "program")) { focusRetries_ = 0; updatePanelHotkey(GetForegroundWindow()); }
         }
+        if (mode_ != Mode::Off) {
+            // The change of foreground is not always announced: looked at again here.
+            updatePanelHotkey(GetForegroundWindow());
+            if (pad_.poll(GetTickCount64())) {
+                studio::log::info("game-mode", "View and Menu held on the gamepad: leaving game mode");
+                if (onEvent) onEvent(Event::ExitHotkey);
+                return;
+            }
+        }
+        if (blind_ && !toldKeys_ && mode_ != Mode::Off) {
+            toldKeys_ = true;
+            studio::log::info("game-mode", std::format("system shortcuts accepted=0x{:X} exit={} gamepad={}", keys_.systemRegistered(), (keys_.systemRegistered() & 2) != 0, pad_.connected()));
+        }
         keepAbove(); // last: handing over the foreground raises the program, even when refused
     }
 
@@ -222,7 +238,8 @@ private:
     Mode mode_ = Mode::Off;
     bool panelOwned_ = false;
     GameHotkeyListener keys_;
-    bool topmostBefore_ = false, sunk_ = false;
+    GamePadExit pad_;
+    bool topmostBefore_ = false, sunk_ = false, blind_ = false, toldKeys_ = false;
     int focusRetries_ = 0; unsigned raised_ = 0;
     HWINEVENTHOOK hook_ = nullptr;
     std::vector<std::pair<HWND, LONG_PTR>> changed_;   // windows made click-through, with their original style
@@ -267,6 +284,28 @@ private:
         const LONG_PTR ex = main_ ? GetWindowLongPtrW(main_, GWL_EXSTYLE) : 0;
         studio::log::info("game-mode", std::format("{} monitorCapture={} target=0x{:X} exstyle=0x{:X} windows={} panelOwned={} exitHook={}",
             what, monitorCapture_, uint64_t(uintptr_t(target_)), uint64_t(ex), changed_.size(), panelOwned_, keys_.running()));
+    }
+    // Runs with more rights than this process (as administrator): its keys are hidden from us.
+    static bool aboveUs(HWND w) {
+        const auto level = [](HANDLE process, DWORD& out) {
+            HANDLE token = nullptr; DWORD size = 0;
+            alignas(TOKEN_MANDATORY_LABEL) BYTE data[128];
+            if (!OpenProcessToken(process, TOKEN_QUERY, &token)) return false;
+            const bool ok = GetTokenInformation(token, TokenIntegrityLevel, data, sizeof data, &size) != 0;
+            CloseHandle(token);
+            if (ok) {
+                const PSID sid = reinterpret_cast<TOKEN_MANDATORY_LABEL*>(data)->Label.Sid;
+                out = *GetSidSubAuthority(sid, DWORD(*GetSidSubAuthorityCount(sid) - 1));
+            }
+            return ok;
+        };
+        DWORD pid = 0, own = 0, other = 0;
+        if (!w || !GetWindowThreadProcessId(w, &pid) || !pid || !level(GetCurrentProcess(), own)) return false;
+        const HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+        if (!process) return GetLastError() == ERROR_ACCESS_DENIED;
+        const bool known = level(process, other);
+        CloseHandle(process);
+        return !known || other > own;
     }
     static bool ours(HWND w) {
         DWORD pid = 0;
@@ -414,6 +453,13 @@ private:
         if (!want && (mode_ == Mode::Through || mode_ == Mode::Scaled))
             want = monitorCapture_ ? MonitorFromWindow(fg, MONITOR_DEFAULTTONEAREST) == monitor_ : isTarget(fg);
         setPanelHotkey(want);
+        const bool blind = mode_ != Mode::Off && ((!ours(fg) && aboveUs(fg)) || (!monitorCapture_ && aboveUs(target_)));
+        keys_.systemKeys(blind);
+        if (blind != blind_) {
+            blind_ = blind; toldKeys_ = false;
+            studio::log::info("game-mode", blind ? "program runs as administrator: shortcuts registered with the system"
+                                                 : "shortcuts back on the keyboard hook");
+        }
     }
     static void CALLBACK winEvent(HWINEVENTHOOK, DWORD event, HWND hwnd, LONG object, LONG, DWORD, DWORD) {
         if (event == EVENT_SYSTEM_FOREGROUND && object == OBJID_WINDOW && s_instance) s_instance->foregroundChanged(hwnd);
