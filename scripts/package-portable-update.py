@@ -14,7 +14,7 @@ import zipfile
 FLAVORS = ("NVIDIA", "AMD")
 PLAYER = "studio_qml_ui.exe"
 WORKER = "studio_update_worker.exe"
-INDEX = "DLSS-5-Studio-portable-update-v1.json"
+INDEX = "DLSS-5-Studio-update.json"
 
 
 def canonical_version(value):
@@ -25,7 +25,7 @@ def canonical_version(value):
 
 
 def stem(version, flavor):
-    return f"DLSS 5 Studio-{version}-{flavor}-win64-portable"
+    return f"DLSS-5-Studio-{version}-{flavor}"
 
 
 def numeric_version(value):
@@ -134,7 +134,7 @@ def wrap(args):
         check_vendor_vfg_paths(flavor, args.version, names)
     with new_artifact(destination) as temporary, \
             zipfile.ZipFile(temporary, "x", zipfile.ZIP_DEFLATED, compresslevel=3, allowZip64=False) as bundle:
-        bundle.writestr(f"{prefix}/portable-package.txt", f"STUDIO_PORTABLE_V1\n{flavor}\n")
+        bundle.writestr(f"{prefix}/package-type.txt", f"STUDIO_PORTABLE_V1\n{flavor}\n")
         bundle.writestr(f"{prefix}/current-version.txt", f"{args.version}\n\n")
         bundle.writestr(f"{prefix}/portable-update-trust.json", trust)
         bundle.write(args.build / "studio_portable_launcher.exe", f"{prefix}/DLSS 5 Studio.exe")
@@ -196,7 +196,7 @@ def inspect_bundle(path, version, flavor, test_build, public_key):
         if audit["gpuPackage"] != flavor or numeric_version(audit["version"]) != version:
             raise ValueError("publisher audit differs from the requested package")
         files = {version_path + row["path"]: row for row in audit["files"]}
-        base = {prefix + "/" + n for n in ("DLSS 5 Studio.exe", "START-HERE.txt", "portable-package.txt",
+        base = {prefix + "/" + n for n in ("DLSS 5 Studio.exe", "START-HERE.txt", "package-type.txt",
                                           "current-version.txt", "portable-update-trust.json")}
         if version_path + PLAYER not in files or set(names) != set(files) | base | {metadata_path, version_path + WORKER}:
             raise ValueError("portable ZIP is missing audited files or contains extra files")
@@ -204,7 +204,7 @@ def inspect_bundle(path, version, flavor, test_build, public_key):
             raise ValueError("refusing to sign a stage without publisher approval")
         if not test_build:
             check_vendor_vfg_paths(flavor, version, (row["path"] for row in audit["files"]))
-        if (bundle.read(prefix + "/portable-package.txt") != f"STUDIO_PORTABLE_V1\n{flavor}\n".encode()
+        if (bundle.read(prefix + "/package-type.txt") != f"STUDIO_PORTABLE_V1\n{flavor}\n".encode()
                 or bundle.read(prefix + "/current-version.txt") != f"{version}\n\n".encode()
                 or get_trust(bundle.read(prefix + "/portable-update-trust.json"), test_build) != public_key):
             raise ValueError("package identity or embedded trust key does not match")

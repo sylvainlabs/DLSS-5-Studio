@@ -52,7 +52,7 @@ class RuntimeStageTests(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root/'DLSS 5 Studio.exe').write_bytes(b'test fixture')
-            (root/'portable-package.txt').write_bytes(b'STUDIO_PORTABLE_V1\nNVIDIA\n')
+            (root/'package-type.txt').write_bytes(b'STUDIO_PORTABLE_V1\nNVIDIA\n')
             app = root/'app'; app.mkdir()
             (app/'studio_qml_ui.exe').write_bytes(b'test fixture')
             dest = stage.stage(app, root/'python.zip', root/'libs')

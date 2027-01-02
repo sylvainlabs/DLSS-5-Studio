@@ -90,7 +90,7 @@ bool allowedRedirect(const QUrl& url) {
 }
 
 QString packageAssetName(const QString& version, const QString& flavor) {
-    return QStringLiteral("DLSS-5-Studio-%1-%2-win64-portable.zip").arg(version, flavor);
+    return QStringLiteral("DLSS-5-Studio-%1-%2.zip").arg(version, flavor);
 }
 
 std::optional<UpdatePackage> readUpdateManifest(

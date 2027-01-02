@@ -22,7 +22,7 @@ int main(int argc, char** argv) {
         const auto newPlayer = portable / "versions" / "2.2.3-012345abcdef";
         fs::create_directories(oldPlayer);
         fs::create_directories(newPlayer);
-        std::ofstream(portable / "portable-package.txt", std::ios::binary) << "STUDIO_PORTABLE_V1\nNVIDIA\n";
+        std::ofstream(portable / "package-type.txt", std::ios::binary) << "STUDIO_PORTABLE_V1\nNVIDIA\n";
         if (!check(studio::ui::gameSubRoot(oldPlayer) == portable / "GameSub")) return false;
         if (!check(studio::ui::gameSubRoot(newPlayer) == portable / "GameSub")) return false;
         const auto ui = portable / "GameSub" / "ui";
@@ -30,7 +30,7 @@ int main(int argc, char** argv) {
         std::ofstream(ui / "Hud.qml") << "import QtQuick\nItem {}\n";
         if (!check(studio::ui::findGameSubHud(studio::ui::gameSubRoot(oldPlayer)) == ui / "Hud.qml")) return false;
         if (!check(studio::ui::findGameSubHud(studio::ui::gameSubRoot(newPlayer)) == ui / "Hud.qml")) return false;
-        std::ofstream(portable / "portable-package.txt", std::ios::trunc) << "invalid marker\n";
+        std::ofstream(portable / "package-type.txt", std::ios::trunc) << "invalid marker\n";
         if (!check(studio::ui::gameSubRoot(oldPlayer) == oldPlayer / "GameSub")) return false;
         fs::create_directories(flat / "GameSub" / "ui" / "Hud.qml");
         return check(studio::ui::findGameSubHud(flat / "GameSub").empty());

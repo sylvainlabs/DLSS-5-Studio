@@ -10,7 +10,7 @@ namespace studio::portable {
 inline constexpr qint64 maxManifestBytes = 64 * 1024;
 inline constexpr qint64 maxArchiveBytes = 3ll << 30;
 inline constexpr qint64 maxExpandedBytes = 8ll << 30;
-inline constexpr auto manifestAsset = "DLSS-5-Studio-portable-update-v1.json";
+inline constexpr auto manifestAsset = "DLSS-5-Studio-update.json";
 
 struct UpdatePackage {
     QString version;

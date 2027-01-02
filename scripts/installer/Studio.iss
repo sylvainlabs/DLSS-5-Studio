@@ -241,7 +241,7 @@ begin
   Folder := AddBackslash(Root);
   if (not OwnsFolder or not HasOwnedMarker(Root)) and
      (FileExists(Folder + 'DLSS 5 Studio.exe') or FileExists(Folder + 'studio_qml_ui.exe') or
-      FileExists(Folder + 'portable-package.txt') or FileExists(Folder + 'current-version.txt') or
+      FileExists(Folder + 'package-type.txt') or FileExists(Folder + 'current-version.txt') or
       FileExists(Folder + InstalledMarker) or DirExists(Folder + 'app') or
       DirExists(Folder + 'rollback') or DirExists(Folder + 'versions') or
       DirExists(Folder + '.studio-update')) then begin

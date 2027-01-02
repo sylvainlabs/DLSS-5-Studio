@@ -135,12 +135,12 @@ def stage(player_dir, runtime, libs, *, opus_dll=None, opus_license=None, resour
         if path is not None and not path.is_file():
             raise FileNotFoundError(path)
     def portable_root(path):
-        marker = path / 'portable-package.txt'
+        marker = path / 'package-type.txt'
         return (path / 'DLSS 5 Studio.exe').is_file() and marker.is_file() and marker.read_bytes() in (
             b'STUDIO_PORTABLE_V1\nNVIDIA\n', b'STUDIO_PORTABLE_V1\nAMD\n')
     if not in_dir:
         def portable_root(path):
-            marker = path / 'portable-package.txt'
+            marker = path / 'package-type.txt'
             return (path / 'DLSS 5 Studio.exe').is_file() and marker.is_file() and marker.read_bytes() in (
                 b'STUDIO_PORTABLE_V1\nNVIDIA\n', b'STUDIO_PORTABLE_V1\nAMD\n')
         if (player_dir / 'studio_qml_ui.exe').is_file():

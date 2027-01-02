@@ -110,13 +110,13 @@ def build_setup(args):
         temp_output = directory / "output"
         temp_output.mkdir()
         panel, icon = compose_branding(directory)
-        (directory / "portable-package.txt").write_bytes(f"STUDIO_PORTABLE_V1\n{flavor}\n".encode("ascii"))
+        (directory / "package-type.txt").write_bytes(f"STUDIO_PORTABLE_V1\n{flavor}\n".encode("ascii"))
         (directory / "studio-installation.txt").write_bytes(f"Studio.Win64.{flavor}".encode("ascii"))
         version_dir = r"\app"
         files = [
             installer_file(args.build / "studio_portable_launcher.exe", "", "DLSS 5 Studio.exe"),
             installer_file(args.build / "portable-update-trust.json", ""),
-            installer_file(directory / "portable-package.txt", ""),
+            installer_file(directory / "package-type.txt", ""),
             installer_file(directory / "studio-installation.txt", ""),
             installer_file(args.build / portable.WORKER, version_dir),
             installer_file(metadata, version_dir),

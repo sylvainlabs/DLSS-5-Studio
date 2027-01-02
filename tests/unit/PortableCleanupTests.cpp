@@ -40,7 +40,7 @@ void flatPackage(const fs::path& root, const std::string& version, const std::ve
     add("DLSS 5 Studio.exe", "exe " + version);
     add("studio_update_worker.exe", "worker " + version);
     add("qml/Studio/Main.qml", "qml " + version);
-    add("portable-package.txt", "STUDIO_PORTABLE_V1\nNVIDIA\n");
+    add("package-type.txt", "STUDIO_PORTABLE_V1\nNVIDIA\n");
     add("current-version.txt", version + "\n\n");
     for (const auto& name : extra) add(name, name + " " + version);
     writeFile(root / "package-files.txt", list + "package-files.txt\n../outside.txt\nC:/outside.txt\n");
@@ -110,7 +110,7 @@ int main() {
     {
         const fs::path root = base / L"overwrite";
         const fs::path app = root / L"app";
-        writeFile(root / L"portable-package.txt", "STUDIO_PORTABLE_V1\nNVIDIA\n");
+        writeFile(root / L"package-type.txt", "STUDIO_PORTABLE_V1\nNVIDIA\n");
         writeFile(root / L"current-version.txt", "2.2.5\n\n");
         writeFile(root / L"d3dcompiler_47.dll", "stale-root-d3d");
         writeFile(root / L"versions" / L"2.2.3" / L"studio_qml_ui.exe", "old-223");
@@ -184,7 +184,7 @@ int main() {
     {
         const fs::path root = base / L"mismatch";
         const fs::path app = root / L"app";
-        writeFile(root / L"portable-package.txt", "STUDIO_PORTABLE_V1\nNVIDIA\n");
+        writeFile(root / L"package-type.txt", "STUDIO_PORTABLE_V1\nNVIDIA\n");
         writeFile(root / L"current-version.txt", "2.2.5\n\n");
         writeFile(app / L"studio_qml_ui.exe", "different-size");
         writeFile(app / L"extra.dll", "do-not-delete");

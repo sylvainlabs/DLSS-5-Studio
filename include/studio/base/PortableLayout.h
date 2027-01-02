@@ -19,7 +19,7 @@ inline bool isPlayerExecutable(const wchar_t* name) {
 }
 inline constexpr auto launcherName = L"DLSS 5 Studio.exe";
 inline constexpr auto workerName = L"studio_update_worker.exe";
-inline constexpr auto packageMarker = L"portable-package.txt";
+inline constexpr auto packageMarker = L"package-type.txt";
 inline constexpr auto versionState = L"current-version.txt";
 inline constexpr auto versionsFolder = L"versions";
 inline constexpr auto activeFolder = L"app";
